@@ -40,11 +40,14 @@ def meta_of(path):
         size = os.path.getsize(path)
         with open(path, "rb") as f:
             head = f.read(256 * 1024).decode("utf-8", "replace")
+            folder = os.path.basename(os.path.dirname(path))
             for line in head.splitlines():
                 try:
                     d = json.loads(line)
                 except Exception:
                     continue
+                if not m.get("project_cwd") and d.get("cwd") and _srv._enc(d["cwd"]) == folder:
+                    m["project_cwd"] = d["cwd"]  # claude names the project folder after the launch dir
                 if d.get("type") == "user" and not d.get("isMeta") and not d.get("isSidechain"):
                     c = d.get("message", {}).get("content")
                     if isinstance(c, str) and c.strip() and not c.lstrip().startswith("<"):
@@ -60,10 +63,11 @@ def meta_of(path):
                 if d.get("type") == "ai-title":
                     m["title"] = d.get("aiTitle")
                 elif d.get("type") in ("user", "assistant"):
-                    m["cwd"] = d.get("cwd") or m["cwd"]
+                    m["cwd"] = m["cwd"] or d.get("cwd")  # launch dir, not the last Bash `cd`
                     m["branch"] = d.get("gitBranch") or m["branch"]
     except Exception:
         pass
+    m["cwd"] = m.pop("project_cwd", None) or m["cwd"]
     return m
 
 

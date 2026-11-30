@@ -42,6 +42,56 @@
   --ok:#b8bb26;--ok-text:#e8e9b0;--ok-soft:#33361a;--ok-border:#6a6e2a;--busy:#fabd2f;--busy-soft:#3a3218;--busy-border:#7a6a2a;--err:#fb4934;
   --btn:#3c3836;--btn-hover:#504945;--tool-bg:#2a2826;
 }
+/* forest: pine and moss greys, fern accent, lime for done, amber for busy, rust for errors */
+:root[data-theme="forest"]{
+  --bg:#0f1712;--panel:#15201a;--raised:#1b2921;--popup:#131d17;--code-bg:#0c130f;--stripe:#17231c;--hover:#1f2e25;--sel:#26392d;
+  --line:#24352b;--line-strong:#314838;--fg:#e8eee0;--muted:#c3cdb8;--dim:#8fa08e;--subtle:#5f7262;--code-fg:#dbe4d2;
+  --acc:#8cc084;--acc-text:#b9dcb1;--acc-border:#4a7a4a;--acc-soft:#1f3324;--on-acc:#0b1a0e;--user-bg:#203424;--user-head:#1b2d1f;
+  --ok:#c3e07a;--ok-text:#e6f3c4;--ok-soft:#263219;--ok-border:#5c7a2e;--busy:#e0a958;--busy-soft:#2e2414;--busy-border:#6e5228;--err:#e07055;
+  --btn:#1c2a21;--btn-hover:#253629;--tool-bg:#131c16;--ring:0 0 0 3px #8cc08440;
+}
+/* christmas: night-pine background, gold accent (not red, so errors stay readable), red for your messages and the selection */
+:root[data-theme="christmas"]{
+  --bg:#0b1410;--panel:#102019;--raised:#16291f;--popup:#0e1b15;--code-bg:#08100c;--stripe:#122319;--hover:#1a3025;--sel:#3a1c20;
+  --line:#1e3328;--line-strong:#2b4636;--fg:#f4f1ea;--muted:#d6d0c4;--dim:#9aaa9e;--subtle:#62766a;--code-fg:#e8e4da;
+  --acc:#f2c14e;--acc-text:#f7d88a;--acc-border:#8a6d2a;--acc-soft:#2e2814;--on-acc:#1f1500;--user-bg:#3a1a1e;--user-head:#321519;
+  --ok:#4cc47a;--ok-text:#c8f0d6;--ok-soft:#12291c;--ok-border:#2a6a44;--busy:#ff9452;--busy-soft:#2f1d12;--busy-border:#7a4626;--err:#ff4d5e;
+  --btn:#173023;--btn-hover:#1f3b2c;--tool-bg:#0f1d16;--ring:0 0 0 3px #f2c14e40;
+}
+/* christmas snow: two layers of tiled dots falling at different speeds; each layer moves exactly one tile per loop so
+   the loop is seamless, and only `transform` animates, so the compositor does the work. Clicks pass through. */
+:root[data-theme="christmas"] body::before,:root[data-theme="christmas"] body::after{
+  content:'';position:fixed;left:0;right:0;top:calc(-1 * var(--fall));height:calc(100% + var(--fall));pointer-events:none;z-index:40;
+  background-image:radial-gradient(circle at 12% 17%,#fff 0 2px,transparent 2.5px),radial-gradient(circle at 62% 50%,#fff 0 1.5px,transparent 2px),
+    radial-gradient(circle at 37% 83%,#fff 0 2.5px,transparent 3px),radial-gradient(circle at 87% 29%,#fff 0 1.5px,transparent 2px);
+  background-size:var(--fall) var(--fall);animation:snowfall var(--dur) linear infinite;will-change:transform}
+:root[data-theme="christmas"] body::after{--fall:360px;--dur:24s;opacity:.45}/* 4 flakes per tile: bigger tile = sparser snow, same speed */
+:root[data-theme="christmas"] body::before{--fall:260px;--dur:36s;opacity:.25;background-position:110px 0}
+@keyframes snowfall{to{transform:translateY(var(--fall))}}
+/* christmas decorations: trees, gifts and reindeer, each its own SVG, a different tree and reindeer in every spot;
+   they are backgrounds or empty pseudo-elements, so content paints over them and clicks pass through. Generated: every
+   "%" is %25, "#" is %23 and the "<" of an SVG's style tags is %3C, since a literal close-style tag would end the page's CSS. */
+:root[data-theme="christmas"]{--xm-tree-lights:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'>%3Cstyle>.l{animation:t 1.4s ease-in-out infinite alternate}.b{animation-delay:.7s}@keyframes t{from{opacity:.25}to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none}}%3C/style><rect x='44' y='108' width='12' height='16' rx='2' fill='%236b4423'/><polygon points='50,58 94,110 6,110' fill='%23145c33'/><polygon points='50,34 86,82 14,82' fill='%231a6b3c'/><polygon points='50,12 76,54 24,54' fill='%231f7a45'/><polygon points='50,1 53.5,8.5 61.5,9 55.5,14 57.5,22 50,17.5 42.5,22 44.5,14 38.5,9 46.5,8.5' fill='%23f2c14e'/><circle class='l' cx='42' cy='44' r='2.8' fill='%23ff4d5e'/><circle class='l b' cx='58' cy='38' r='2.8' fill='%23f2c14e'/><circle class='l b' cx='33' cy='74' r='2.8' fill='%237ad7ff'/><circle class='l' cx='52' cy='66' r='2.8' fill='%23ff4d5e'/><circle class='l b' cx='69' cy='76' r='2.8' fill='%23f2c14e'/><circle class='l' cx='24' cy='103' r='2.8' fill='%23f2c14e'/><circle class='l b' cx='43' cy='95' r='2.8' fill='%237ad7ff'/><circle class='l' cx='62' cy='101' r='2.8' fill='%23ff4d5e'/><circle class='l b' cx='79' cy='104' r='2.8' fill='%23ffffff'/></svg>");
+  --xm-tree-snow:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'><ellipse cx='50' cy='124' rx='38' ry='5' fill='%23eef4ff'/><rect x='44' y='106' width='12' height='18' rx='2' fill='%236b4423'/><polygon points='50,58 94,110 6,110' fill='%23174f3e'/><polygon points='50,34 86,82 14,82' fill='%231b5e48'/><polygon points='50,12 76,54 24,54' fill='%23206b52'/><polygon points='50,58 64,75 57,72 50,77 43,72 36,75' fill='%23fff'/><polygon points='50,34 62,50 56,47 50,52 44,47 38,50' fill='%23fff'/><polygon points='50,12 60,28 55,26 50,31 45,26 40,28' fill='%23fff'/><ellipse cx='30' cy='54' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='50' cy='55' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='70' cy='54' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='21' cy='82' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='40' cy='83' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='60' cy='83' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='79' cy='82' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='13' cy='110' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='33' cy='111' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='55' cy='111' rx='6.5' ry='2.6' fill='%23fff'/><ellipse cx='80' cy='110' rx='6.5' ry='2.6' fill='%23fff'/><polygon points='50,1 53.5,8.5 61.5,9 55.5,14 57.5,22 50,17.5 42.5,22 44.5,14 38.5,9 46.5,8.5' fill='%23e8f1ff'/></svg>");
+  --xm-tree-round:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'>%3Cstyle>.l{animation:t 1.4s ease-in-out infinite alternate}.b{animation-delay:.7s}@keyframes t{from{opacity:.3}to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none}}%3C/style><rect x='44' y='106' width='12' height='18' rx='2' fill='%236b4423'/><path d='M50 58 Q70 80 94 108 Q50 117 6 108 Q30 80 50 58Z' fill='%232a8a4a'/><path d='M50 34 Q66 54 86 80 Q50 89 14 80 Q34 54 50 34Z' fill='%232f9a52'/><path d='M50 12 Q62 30 76 52 Q50 60 24 52 Q38 30 50 12Z' fill='%2335a85b'/><g stroke='%23f2c14e' stroke-width='2' fill='none'><path d='M30 44 Q50 52 70 40'/><path d='M20 72 Q50 82 80 66'/><path d='M12 100 Q50 110 88 94'/></g><circle class='l' cx='38' cy='36' r='4' fill='%23ff4d5e'/><circle cx='36.7' cy='34.7' r='1.2' fill='%23fff' opacity='.7'/><circle class='l b' cx='62' cy='47' r='4' fill='%234fa8ff'/><circle cx='60.7' cy='45.7' r='1.2' fill='%23fff' opacity='.7'/><circle class='l' cx='30' cy='62' r='4' fill='%23f2c14e'/><circle cx='28.7' cy='60.7' r='1.2' fill='%23fff' opacity='.7'/><circle class='l b' cx='58' cy='71' r='4' fill='%23ff4d5e'/><circle cx='56.7' cy='69.7' r='1.2' fill='%23fff' opacity='.7'/><circle class='l' cx='74' cy='84' r='4' fill='%23b06cff'/><circle cx='72.7' cy='82.7' r='1.2' fill='%23fff' opacity='.7'/><circle class='l b' cx='24' cy='96' r='4' fill='%234fa8ff'/><circle cx='22.7' cy='94.7' r='1.2' fill='%23fff' opacity='.7'/><circle class='l' cx='48' cy='99' r='4' fill='%23f2c14e'/><circle cx='46.7' cy='97.7' r='1.2' fill='%23fff' opacity='.7'/><circle class='l b' cx='72' cy='103' r='4' fill='%23ff4d5e'/><circle cx='70.7' cy='101.7' r='1.2' fill='%23fff' opacity='.7'/><polygon points='50,1 53.5,8.5 61.5,9 55.5,14 57.5,22 50,17.5 42.5,22 44.5,14 38.5,9 46.5,8.5' fill='%23f2c14e'/></svg>");
+  --xm-tree-pot:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'>%3Cstyle>.l{animation:t 1.4s ease-in-out infinite alternate}.b{animation-delay:.7s}@keyframes t{from{opacity:.3}to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none}}%3C/style><polygon points='50,62 84,102 16,102' fill='%2324804c'/><polygon points='50,40 78,80 22,80' fill='%232b9157'/><polygon points='50,20 72,56 28,56' fill='%2333a262'/><circle class='l' cx='42' cy='46' r='2.4' fill='%23fff7d6'/><circle class='l b' cx='58' cy='50' r='2.4' fill='%23fff7d6'/><circle class='l' cx='34' cy='70' r='2.4' fill='%23fff7d6'/><circle class='l b' cx='52' cy='66' r='2.4' fill='%23fff7d6'/><circle class='l' cx='66' cy='74' r='2.4' fill='%23fff7d6'/><circle class='l b' cx='28' cy='94' r='2.4' fill='%23fff7d6'/><circle class='l' cx='46' cy='90' r='2.4' fill='%23fff7d6'/><circle class='l b' cx='62' cy='96' r='2.4' fill='%23fff7d6'/><circle class='l' cx='74' cy='92' r='2.4' fill='%23fff7d6'/><polygon points='34,104 66,104 62,126 38,126' fill='%23d63a47'/><rect x='31' y='99' width='38' height='8' rx='2.5' fill='%23e85560'/><rect x='35' y='113' width='29' height='4' fill='%23f2c14e'/><polygon points='50,11 52.6,16.6 58.6,17 54.1,20.8 55.6,26.8 50,23.4 44.4,26.8 45.9,20.8 41.4,17 47.4,16.6' fill='%23f2c14e'/></svg>");
+  --xm-tree-slim:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 130'>%3Cstyle>.l{animation:t 1.4s ease-in-out infinite alternate}.b{animation-delay:.7s}@keyframes t{from{opacity:.3}to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none}}%3C/style><rect x='46' y='110' width='8' height='15' rx='2' fill='%235a3a20'/><polygon points='50,76 80,114 20,114' fill='%23123f2a'/><polygon points='50,56 76,94 24,94' fill='%23154a31'/><polygon points='50,38 72,72 28,72' fill='%23185538'/><polygon points='50,22 68,52 32,52' fill='%231b6040'/><polygon points='50,8 64,34 36,34' fill='%231f6b47'/><circle class='l' cx='46' cy='28' r='2.2' fill='%23f2c14e'/><circle class='l b' cx='54' cy='40' r='2.2' fill='%23fff'/><circle class='l' cx='42' cy='48' r='2.2' fill='%23f2c14e'/><circle class='l b' cx='58' cy='60' r='2.2' fill='%23fff'/><circle class='l' cx='38' cy='68' r='2.2' fill='%23f2c14e'/><circle class='l b' cx='62' cy='82' r='2.2' fill='%23fff'/><circle class='l' cx='34' cy='88' r='2.2' fill='%23f2c14e'/><circle class='l b' cx='66' cy='104' r='2.2' fill='%23fff'/><circle class='l' cx='30' cy='108' r='2.2' fill='%23f2c14e'/><circle class='l b' cx='50' cy='100' r='2.2' fill='%23f2c14e'/><polygon points='50,0 52.8,5.8 59,6.2 54.3,10 55.8,16 50,12.6 44.2,16 45.7,10 41,6.2 47.2,5.8' fill='%23f2c14e'/></svg>");
+  --xm-gifts:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='14 102 102 23'><rect x='16' y='110' width='18' height='14' rx='1.5' fill='%23f2c14e'/><rect x='23.5' y='110' width='3' height='14' fill='%23d63a47'/><rect x='16' y='115.5' width='18' height='3' fill='%23d63a47'/><rect x='72' y='106' width='22' height='18' rx='1.5' fill='%23d63a47'/><rect x='81' y='106' width='4' height='18' fill='%23f2c14e'/><rect x='72' y='113' width='22' height='4' fill='%23f2c14e'/><ellipse cx='79' cy='104.5' rx='4' ry='2.5' fill='%23f2c14e'/><ellipse cx='87' cy='104.5' rx='4' ry='2.5' fill='%23f2c14e'/><rect x='98' y='112' width='16' height='12' rx='1.5' fill='%232f7fd6'/><rect x='104.5' y='112' width='3' height='12' fill='%23ffffff'/><rect x='98' y='116.5' width='16' height='3' fill='%23ffffff'/></svg>");
+  --xm-deer-hat:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 92'>%3Cstyle>.n{animation:t 1.4s ease-in-out infinite alternate}@keyframes t{from{opacity:.45}to{opacity:1}}@media (prefers-reduced-motion:reduce){.n{animation:none}}%3C/style><rect x='29' y='76' width='8' height='13' rx='4' fill='%238a5530'/><rect x='43' y='76' width='8' height='13' rx='4' fill='%238a5530'/><ellipse cx='40' cy='70' rx='17' ry='14' fill='%23b07444'/><ellipse cx='40' cy='74' rx='10' ry='8.5' fill='%23f1dcc0'/><g transform='rotate(0 40 58)'><g stroke='%23c99a6b' stroke-width='4' stroke-linecap='round' fill='none'><path d='M24 26 Q16 18 17 10 M19 18 Q13 17 10 13'/><path d='M56 26 Q64 18 63 10 M61 18 Q67 17 70 13'/></g><ellipse cx='18' cy='33' rx='8' ry='4.5' transform='rotate(-25 18 33)' fill='%23b07444'/><ellipse cx='18' cy='33' rx='4.5' ry='2.2' transform='rotate(-25 18 33)' fill='%23f2a7a0'/><ellipse cx='62' cy='33' rx='8' ry='4.5' transform='rotate(25 62 33)' fill='%23b07444'/><ellipse cx='62' cy='33' rx='4.5' ry='2.2' transform='rotate(25 62 33)' fill='%23f2a7a0'/><circle cx='40' cy='38' r='19' fill='%23b07444'/><path d='M25 55 Q40 63 55 55 L55 60 Q40 68 25 60 Z' fill='%232f9a52'/><rect x='45' y='59' width='6' height='13' rx='2' transform='rotate(-12 48 60)' fill='%232f9a52'/><circle cx='40' cy='63' r='3' fill='%23f2c14e'/><ellipse cx='40' cy='46' rx='11' ry='8' fill='%23f1dcc0'/><g stroke='%232a1a12' stroke-width='2.2' stroke-linecap='round' fill='none'><path d='M29 37 Q32 32.5 35 37'/><path d='M45 37 Q48 32.5 51 37'/></g><ellipse cx='26' cy='43' rx='3.6' ry='2.3' fill='%23ff8a9a' opacity='.75'/><ellipse cx='54' cy='43' rx='3.6' ry='2.3' fill='%23ff8a9a' opacity='.75'/><ellipse class='n' cx='40' cy='42.5' rx='4.6' ry='3.6' fill='%23ff4d5e'/><circle cx='38.6' cy='41.4' r='1.1' fill='%23fff' opacity='.8'/><path d='M36.5 48.5 Q40 51.5 43.5 48.5' stroke='%235a3420' stroke-width='1.6' stroke-linecap='round' fill='none'/><path d='M23 27 Q38 0 63 13 Q57 21 57 27 Z' fill='%23d63a47'/><ellipse cx='40' cy='26' rx='18.5' ry='4.5' fill='%23fff'/><circle cx='63' cy='13' r='4.2' fill='%23fff'/></g></svg>");
+  --xm-deer-wink:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 92'>%3Cstyle>.n{animation:t 1.4s ease-in-out infinite alternate}@keyframes t{from{opacity:.45}to{opacity:1}}@media (prefers-reduced-motion:reduce){.n{animation:none}}%3C/style><rect x='29' y='76' width='8' height='13' rx='4' fill='%238a5530'/><rect x='43' y='76' width='8' height='13' rx='4' fill='%238a5530'/><ellipse cx='40' cy='70' rx='17' ry='14' fill='%23b07444'/><ellipse cx='40' cy='74' rx='10' ry='8.5' fill='%23f1dcc0'/><g transform='rotate(-12 40 58)'><g stroke='%23c99a6b' stroke-width='4' stroke-linecap='round' fill='none'><path d='M24 26 Q16 18 17 10 M19 18 Q13 17 10 13'/><path d='M56 26 Q64 18 63 10 M61 18 Q67 17 70 13'/></g><ellipse cx='18' cy='33' rx='8' ry='4.5' transform='rotate(-25 18 33)' fill='%23b07444'/><ellipse cx='18' cy='33' rx='4.5' ry='2.2' transform='rotate(-25 18 33)' fill='%23f2a7a0'/><ellipse cx='62' cy='33' rx='8' ry='4.5' transform='rotate(25 62 33)' fill='%23b07444'/><ellipse cx='62' cy='33' rx='4.5' ry='2.2' transform='rotate(25 62 33)' fill='%23f2a7a0'/><circle cx='40' cy='38' r='19' fill='%23b07444'/><path d='M25 55 Q40 63 55 55 L55 60 Q40 68 25 60 Z' fill='%23d63a47'/><rect x='45' y='59' width='6' height='13' rx='2' transform='rotate(-12 48 60)' fill='%23d63a47'/><circle cx='40' cy='63' r='3' fill='%23f2c14e'/><ellipse cx='40' cy='46' rx='11' ry='8' fill='%23f1dcc0'/><ellipse cx='32' cy='35' rx='3.4' ry='4.2' fill='%232a1a12'/><circle cx='33.2' cy='33.4' r='1.3' fill='%23fff'/><path d='M45 36 Q48 32.5 51 36' stroke='%232a1a12' stroke-width='2.2' stroke-linecap='round' fill='none'/><ellipse cx='26' cy='43' rx='3.6' ry='2.3' fill='%23ff8a9a' opacity='.75'/><ellipse cx='54' cy='43' rx='3.6' ry='2.3' fill='%23ff8a9a' opacity='.75'/><ellipse class='n' cx='40' cy='42.5' rx='4.6' ry='3.6' fill='%23ff4d5e'/><circle cx='38.6' cy='41.4' r='1.1' fill='%23fff' opacity='.8'/><path d='M36.5 48.5 Q40 51.5 43.5 48.5' stroke='%235a3420' stroke-width='1.6' stroke-linecap='round' fill='none'/></g></svg>");
+  --xm-deer-sleep:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 70'>%3Cstyle>.n{animation:t 2.6s ease-in-out infinite alternate}@keyframes t{from{opacity:.4}to{opacity:1}}.z{animation:f 2.6s ease-in-out infinite}.z2{animation-delay:1.3s}@keyframes f{0%25{opacity:0;transform:translateY(5px)}50%25{opacity:1}100%25{opacity:0;transform:translateY(-5px)}}@media (prefers-reduced-motion:reduce){.n,.z{animation:none}}%3C/style><ellipse cx='42' cy='64' rx='8' ry='4' fill='%238a5530'/><ellipse cx='78' cy='64' rx='8' ry='4' fill='%238a5530'/><ellipse cx='62' cy='54' rx='30' ry='13' fill='%23b07444'/><ellipse cx='92' cy='47' rx='4' ry='3' fill='%23f1dcc0'/><g stroke='%23c99a6b' stroke-width='3.5' stroke-linecap='round' fill='none'><path d='M24 32 Q20 23 22 16 M22 23 Q16 22 13 18'/><path d='M36 31 Q40 22 38 15 M38 22 Q44 21 47 17'/></g><ellipse cx='15' cy='41' rx='7' ry='3.4' transform='rotate(25 15 41)' fill='%23b07444'/><ellipse cx='44' cy='37' rx='7' ry='3.4' transform='rotate(-25 44 37)' fill='%23b07444'/><path d='M38 54 Q46 61 54 53' stroke='%23d63a47' stroke-width='4.5' stroke-linecap='round' fill='none'/><circle cx='30' cy='46' r='15' fill='%23b07444'/><ellipse cx='27' cy='52' rx='9' ry='6.5' fill='%23f1dcc0'/><g stroke='%232a1a12' stroke-width='2' stroke-linecap='round' fill='none'><path d='M20 43 Q23 46 26 43'/><path d='M33 43 Q36 46 39 43'/></g><ellipse cx='17' cy='49' rx='3' ry='2' fill='%23ff8a9a' opacity='.75'/><ellipse cx='40' cy='49' rx='3' ry='2' fill='%23ff8a9a' opacity='.75'/><ellipse class='n' cx='26' cy='49.5' rx='3.8' ry='3' fill='%23ff4d5e'/><text class='z' x='50' y='24' font-size='11' font-weight='700' font-family='sans-serif' fill='%23cfe3ff'>z</text><text class='z z2' x='59' y='14' font-size='8' font-weight='700' font-family='sans-serif' fill='%23cfe3ff'>z</text></svg>");
+  --xm-deer-side:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 80'>%3Cstyle>.n{animation:t 1.4s ease-in-out infinite alternate}@keyframes t{from{opacity:.45}to{opacity:1}}@media (prefers-reduced-motion:reduce){.n{animation:none}}%3C/style><rect x='30' y='58' width='6' height='20' rx='3' fill='%238a5530'/><rect x='40' y='58' width='6' height='20' rx='3' fill='%238a5530'/><rect x='62' y='58' width='6' height='20' rx='3' fill='%238a5530'/><rect x='72' y='58' width='6' height='20' rx='3' fill='%238a5530'/><ellipse cx='52' cy='56' rx='26' ry='14' fill='%23b07444'/><ellipse cx='52' cy='63' rx='16' ry='5.5' fill='%23f1dcc0'/><ellipse cx='79' cy='49' rx='5' ry='3.5' fill='%23f1dcc0'/><ellipse cx='36' cy='47' rx='10' ry='11' fill='%23b07444'/><g stroke='%23c99a6b' stroke-width='3.5' stroke-linecap='round' fill='none'><path d='M27 22 Q25 11 29 4 M27 13 Q21 10 18 5'/><path d='M34 23 Q38 13 44 10 M38 16 Q42 19 47 17'/></g><ellipse cx='39' cy='28' rx='7' ry='3.5' transform='rotate(-20 39 28)' fill='%23b07444'/><ellipse cx='39' cy='28' rx='4' ry='1.8' transform='rotate(-20 39 28)' fill='%23f2a7a0'/><circle cx='26' cy='37' r='16' fill='%23b07444'/><ellipse cx='14' cy='43' rx='9' ry='7' fill='%23f1dcc0'/><ellipse cx='24' cy='34' rx='3' ry='3.8' fill='%232a1a12'/><circle cx='25' cy='32.6' r='1.1' fill='%23fff'/><ellipse cx='21' cy='43' rx='3.2' ry='2' fill='%23ff8a9a' opacity='.75'/><circle class='n' cx='7' cy='41' r='3.8' fill='%23ff4d5e'/><path d='M10 48 Q13 50 16 48' stroke='%235a3420' stroke-width='1.5' stroke-linecap='round' fill='none'/><path d='M28 49 Q37 55 46 49 L46 54 Q37 60 28 54Z' fill='%23d63a47'/><rect x='43' y='50' width='13' height='5' rx='2' transform='rotate(18 43 50)' fill='%23d63a47'/></svg>")}
+/* the message box: a reindeer in a Santa hat and the lights tree stand on its top edge, right corner */
+:root[data-theme="christmas"] #compose .card::before{content:'';position:absolute;right:22px;bottom:calc(100% - 2px);width:110px;height:52px;pointer-events:none;
+  background:var(--xm-deer-hat) left 12px bottom 0/auto 42px no-repeat,var(--xm-gifts) right 0 bottom 0/auto 12px no-repeat,var(--xm-tree-lights) right 12px bottom 1px/auto 52px no-repeat}
+:root[data-theme="christmas"] #wikiDlg .wh b,:root[data-theme="christmas"] #usageDlg .uh b{white-space:nowrap}
+:root[data-theme="christmas"] #wikiDlg .wh b::after,:root[data-theme="christmas"] #usageDlg .uh b::after{content:'';display:inline-block;width:72px;height:28px;margin-left:10px;vertical-align:-7px}
+:root[data-theme="christmas"] #wikiDlg .wh b::after{background:var(--xm-deer-side) right bottom/auto 24px no-repeat,var(--xm-tree-pot) left 4px bottom/auto 28px no-repeat}
+:root[data-theme="christmas"] #usageDlg .uh b::after{background:var(--xm-deer-wink) right bottom/auto 25px no-repeat,var(--xm-gifts) left 2px bottom/auto 8px no-repeat,var(--xm-tree-slim) left 8px bottom/auto 28px no-repeat}
+:root[data-theme="christmas"] #side header b::after{content:'';display:inline-block;width:15px;height:19px;margin-left:7px;vertical-align:-2px;background:var(--xm-tree-round) center/contain no-repeat}
+:root[data-theme="christmas"] #meters{padding-right:66px;background-image:var(--xm-deer-sleep);background-repeat:no-repeat;background-position:right 8px center;background-size:52px auto}
+:root[data-theme="christmas"] #right{background-image:var(--xm-gifts),var(--xm-tree-snow);background-repeat:no-repeat;background-position:right 13px bottom 12px,right 20px bottom 10px;background-size:43px auto,42px auto}
+@media (prefers-reduced-motion:reduce){:root[data-theme="christmas"] body::before,:root[data-theme="christmas"] body::after{animation:none}}
 :root[data-theme="github-light"]{
   --bg:#ffffff;--panel:#f6f8fa;--raised:#eaeef2;--popup:#ffffff;--code-bg:#f6f8fa;--stripe:#f6f8fa;--hover:#eef1f4;--sel:#ddf4ff;
   --line:#d0d7de;--line-strong:#afb8c1;--fg:#1f2328;--muted:#424a53;--dim:#656d76;--subtle:#8c959f;--code-fg:#1f2328;
@@ -75,6 +125,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 *{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 *::-webkit-scrollbar{width:8px;height:8px}*::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:8px;border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-track{background:transparent}
 :focus-visible{outline:none;box-shadow:var(--ring)}
+input:not([type=checkbox]):focus-visible,textarea:focus-visible{box-shadow:none}
 button,select,input,textarea{font-family:inherit;transition:background .12s,border-color .12s,color .12s,box-shadow .12s}
 button:hover:not(:disabled){background:var(--btn-hover);border-color:var(--line-strong)}
 button.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--acc)}
@@ -163,7 +214,7 @@ body.split #main.viewing>#viewer #vsplit{display:block}
 #tools .fthint{font-size:11px;color:var(--dim);margin-top:-4px;padding-left:2px}
 #tools .fthint kbd{font:inherit;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-right:4px}
 .grp.libgrp{border:1px solid var(--acc-border);border-radius:10px;padding:0 2px 4px;margin:2px 0 8px;background:var(--acc-soft)}
-.grp.libgrp>.gh{background:transparent}.grp.libgrp>.gh b{color:var(--acc-text)}
+.grp.libgrp>.gh{position:static;background:transparent}/* two rows, never collapses: a sticky header would only cover them */.grp.libgrp>.gh b{color:var(--acc-text)}
 .srh{display:flex;align-items:center;gap:6px;padding:8px 6px 6px;font-size:12px;color:var(--dim)}
 .srh b{color:var(--fg);font-weight:600}.srh .x{margin-left:auto;cursor:pointer;padding:0 6px;border-radius:6px}.srh .x:hover{background:var(--hover);color:var(--fg)}
 .sr{padding:8px 8px 6px 10px;border-radius:8px;cursor:pointer;margin:2px 0;border:1px solid transparent}
@@ -175,12 +226,43 @@ body.split #main.viewing>#viewer #vsplit{display:block}
 .sr .sn .r{font-size:10.5px;color:var(--dim);margin-right:6px;text-transform:uppercase;letter-spacing:.03em}
 .sr .sn mark,.srh mark{background:var(--acc-soft);color:var(--acc-text);border-radius:3px;padding:0 1px}
 .msg a.slink{color:var(--acc-text);text-decoration-style:dotted}.msg a.slink::before{content:'⇢ ';opacity:.7}
-#wikiDlg{width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;display:flex;flex-direction:column}
+#wikiDlg{width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;flex-direction:column}
 #wikiDlg[open]{display:flex}
 #wikiDlg .wh{display:flex;align-items:center;gap:10px;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
 #wikiDlg .wh b{font-size:15px}#wikiDlg .wh input{flex:1;padding:7px 10px;border-radius:8px;background:var(--bg)}
 #wikiDlg .wh .cnt{font-size:12px;color:var(--dim);white-space:nowrap}
 #wikiDlg .wb{overflow:auto;padding:10px 18px 18px;min-height:0}
+#taskDlg{width:min(820px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;flex-direction:column}
+#taskDlg[open]{display:flex}
+#taskDlg .wh{display:flex;align-items:center;gap:10px;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+#taskDlg .wh b{font-size:15px}#taskDlg .wh .cnt{flex:1;font-size:12px;color:var(--dim)}
+#taskDlg .wb{overflow:auto;padding:10px 18px 18px;min-height:0}
+#taskDlg summary{cursor:pointer}
+.tk input,.tk textarea,.tk select{background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px;color:var(--fg);font:inherit;width:100%;resize:vertical}
+.tk input:hover,.tk textarea:hover,.tk select:hover{border-color:var(--line)}
+.tk input:focus,.tk textarea:focus{border-color:var(--acc-border);background:var(--panel);outline:0}
+.tk .r1{display:flex;gap:6px;align-items:center}.tk .r1 .ti{font-weight:600;font-size:14px;flex:1}
+.tk .r1 select{width:auto;flex:none;border-color:var(--line);font-size:12px}
+.tk select[data-s="Chờ bồ"]{color:var(--busy);border-color:var(--busy-border)}.tk select[data-s="Đang làm"]{color:var(--acc-text);border-color:var(--acc-border)}.tk select[data-s="Xong"]{color:var(--ok-text);border-color:var(--ok-border)}
+.tk .tses{flex:none;padding:2px 9px;font-size:12px;white-space:nowrap;color:var(--acc-text);border-color:var(--acc-border);background:var(--acc-soft)}
+.tk .tses.mk{background:transparent}
+.tk .tdel{flex:none;padding:2px 8px;background:transparent;border-color:transparent;color:var(--dim)}.tk .tdel:hover{color:var(--err)}
+.tk .wt{color:var(--fg)}
+.tk .tm{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2px 6px;align-items:center;font-size:12px}
+.tk .tm input{color:var(--dim)}.tk .tm a{font-size:12px;color:var(--acc-text);white-space:nowrap}
+.tk textarea{font-size:12.5px;color:var(--dim);min-height:28px}
+#usageDlg{width:min(460px,calc(100vw - 32px))}
+#usageDlg .uh{display:flex;align-items:center;gap:10px;margin-bottom:12px}#usageDlg .uh b{font-size:15px;flex:1}
+#usageDlg .cnt,#usageDlg .ut{font-size:12px;color:var(--dim)}
+#usageDlg .ur{margin-bottom:14px}#usageDlg .ul{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+#usageDlg .ubar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}#usageDlg .ubar i{display:block;height:100%}
+#usageDlg .uerr{font-size:12px;color:var(--err);margin-bottom:10px;word-break:break-word}
+#usageDlg .us{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin:4px 0 8px}
+#meters{border-top:1px solid var(--line);padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px;cursor:pointer;font-size:12px;color:var(--dim)}
+#meters:hover{background:var(--hover)}
+#meters .mt{display:grid;grid-template-columns:44px 1fr 36px;align-items:center;gap:8px}#meters .mt:empty{display:none}
+#meters .mb{height:6px;border-radius:3px;background:var(--line);overflow:hidden}#meters .mb i{display:block;height:100%}
+#meters .mv{text-align:right;color:var(--fg);font-variant-numeric:tabular-nums}
 .wg{margin:10px 0 4px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;background:var(--panel);padding:4px 0}
 .wc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;background:var(--bg)}
 .wc.active{border-color:var(--acc-border)}
@@ -200,7 +282,7 @@ body.split #main.viewing>#viewer #vsplit{display:block}
 .chip:hover{border-color:var(--line-strong);color:var(--fg)}
 .chip.on{background:var(--sel);border-color:var(--acc-border);color:var(--acc-text)}
 .chip .n{opacity:.7;margin-left:4px}
-#side .list{overflow:auto;flex:1;min-height:0;padding:6px 8px 20px}
+#side .list{overflow:auto;flex:1;min-height:0;padding:0 8px 20px}/* no top padding: sticky group headers stop at the padding edge, rows would show through that strip */
 .grp{margin-bottom:4px}
 .grp>.gh{display:flex;align-items:center;gap:6px;padding:8px 6px 4px;cursor:pointer;user-select:none;position:sticky;top:0;z-index:1;background:var(--panel)}
 .grp>.gh .car{color:var(--dim);font-size:9px;width:10px;transition:transform .15s}
@@ -231,10 +313,10 @@ body.split #main.viewing>#viewer #vsplit{display:block}
 .tag.bg{color:var(--dim)}
 .tag.dup{color:var(--err);border-color:var(--err)}
 .rowact{position:absolute;right:6px;top:6px;display:flex;gap:4px}
-.xb,.pb{display:none;width:22px;height:22px;border-radius:6px;background:var(--btn);border:1px solid var(--line);color:var(--dim);font-size:12px;line-height:20px;text-align:center;cursor:pointer}
+.xb,.pb{display:none;width:22px;height:22px;border-radius:6px;background:transparent;border:0;color:var(--dim);font-size:12px;line-height:22px;text-align:center;cursor:pointer}
 .sess:hover .xb,.sess:hover .pb{display:block}
 .pb.on{display:block;color:var(--busy);background:transparent;border-color:transparent}
-.sess:hover .pb.on{background:var(--btn);border-color:var(--line)}
+.xb:hover,.pb:hover{background:var(--line);color:var(--fg)}
 .grp.pinnedgrp>.gh b{color:var(--busy)}
 .grp.pinnedgrp{border-bottom:1px solid var(--line);margin-bottom:6px;padding-bottom:4px}
 .sess.hiddenrow{opacity:.5}
@@ -258,6 +340,7 @@ body.split #main.viewing>#viewer #vsplit{display:block}
 #top .tools button:hover{background:var(--btn);color:var(--fg);border-color:transparent}
 #top .tools button.on{background:var(--acc-soft);color:var(--acc-text)}
 #top .tools .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+#top .tools #taskBtn.has{color:var(--busy)}#top .tools #taskBtn .n{margin-left:5px;padding:0 6px;border-radius:999px;background:var(--busy-soft);font-variant-numeric:tabular-nums}#top .tools #taskBtn .n:empty{display:none}
 .thwrap{position:relative}
 #themeMenu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--popup);border:1px solid var(--line-strong);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;min-width:200px}
 #themeMenu.open{display:block}
@@ -318,7 +401,7 @@ table.md tr:nth-child(even) td{background:var(--stripe)}
 .msg.assistant.interim{background:transparent;border-color:transparent;border-left:3px solid var(--line);padding:6px 12px;color:var(--muted);font-size:13px;margin-bottom:6px}
 .msg.assistant.interim .hdr{display:none}
 .msg.note{background:none;border:0;border-left:2px solid var(--line);color:var(--dim);font-size:12px;padding:4px 10px;white-space:pre-wrap}
-.msg.tool_use,.msg.tool_result{background:var(--tool);font-family:var(--mono);font-size:12px;color:var(--dim)}
+.msg.tool_use,.msg.tool_result{background:var(--tool-bg);font-family:var(--mono);font-size:12px;color:var(--dim)}
 .msg.tool_result.err{border-left:3px solid var(--err)}
 .msg.system{color:var(--dim);font-size:11px;text-align:center;background:none;padding:2px}
 .msg.system.bgdone{text-align:left;font-family:var(--mono);font-size:11.5px;color:var(--ok);padding:4px 10px}
@@ -365,18 +448,18 @@ body.hidelogs .act{display:none}
 #compose{position:relative;padding:26px 16px 18px;display:flex;justify-content:center;background:var(--panel)}
 #compose .cwrap{width:100%;max-width:960px}
 #compose .card{border:1px solid var(--line-strong);border-radius:var(--r-lg);background:var(--bg);box-shadow:0 2px 14px #0003;transition:border-color .15s,box-shadow .15s}
-#compose .card:focus-within{border-color:var(--acc);box-shadow:var(--ring)}
-#compose textarea{display:block;width:100%;min-height:64px;max-height:40vh;resize:none;border:0;outline:0;background:transparent;color:var(--fg);padding:14px 16px 6px;font:15px/1.45 inherit;font-family:inherit}
+#compose textarea{display:block;width:100%;min-height:64px;max-height:40vh;resize:none;border:0;outline:0;background:transparent;color:var(--fg);padding:14px 16px 6px;font-family:inherit;font-size:15px;line-height:1.45}
 #compose .card{position:relative}
-#ghost{position:absolute;left:16px;top:14px;right:16px;font:15px/1.45 inherit;color:var(--muted);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;display:none;pointer-events:auto}
+#ghost{position:absolute;left:16px;top:11px;padding:3px 0;right:16px;font-family:inherit;font-size:15px;line-height:1.45;color:var(--muted);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;display:none;pointer-events:auto}
 #ghost.on{display:block}
-#ghost kbd{font:11px/1 inherit;color:var(--muted);border:1px solid var(--line-strong);border-radius:4px;padding:2px 5px;margin-left:8px;vertical-align:1px}
+#ghost kbd{font-family:inherit;font-size:11px;line-height:1;color:var(--muted);border:1px solid var(--line-strong);border-radius:4px;padding:2px 5px;margin-left:8px;vertical-align:1px}
 #compose .bar{display:flex;align-items:center;gap:8px;padding:6px 8px 8px 10px}
 #compose .bar button,#compose .bar select{height:34px;font-size:13px;border-radius:9px;padding:0 12px;line-height:32px}
 #compose .bar button.icon{width:34px;padding:0;font-size:16px;line-height:32px;text-align:center}
 #compose .bar select.pill:disabled{opacity:.45;cursor:not-allowed}
 #compose .bar select.pill{appearance:none;-webkit-appearance:none;padding-right:26px;background:var(--btn) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%238b93a7' stroke-width='1.5'/></svg>") no-repeat right 10px center;max-width:220px;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 #compose .bar button.primary{padding:0 18px;font-weight:600}
+#compose .bar #effort{flex-shrink:0}/* short label; let the long model name give way */
 #interrupt{display:none;border-color:var(--err);color:var(--err)}
 #interrupt.on{display:inline-block}
 @media (max-width:600px){#compose .bar select.pill{max-width:120px}#compose .bar{flex-wrap:wrap}}
@@ -386,8 +469,7 @@ button.primary{background:var(--acc);color:var(--on-acc);border-color:var(--acc)
 button:disabled{opacity:.4;cursor:not-allowed}
 #hint{padding:6px 16px 0;color:var(--dim);font-size:12px;background:var(--panel)}
 #hint:empty{padding:0}
-#hint>*,#hint{max-width:960px;margin:0 auto;box-sizing:content-box}
-#hint{box-sizing:border-box}
+#hint{box-sizing:border-box;padding-left:max(16px,calc((100% - 960px)/2));padding-right:max(16px,calc((100% - 960px)/2))}
 #hint.err{color:var(--err)}
 #hint code{font-family:var(--mono);background:var(--code-bg);padding:1px 5px;border-radius:4px;color:var(--fg)}
 #empty{color:var(--dim);text-align:center;margin-top:18vh;font-size:14px;line-height:1.7}
@@ -512,15 +594,17 @@ body.nosb #side{display:none}
         <button class="chip" id="foldersBtn" title="Choose which folders (repos) to show">Folders</button>
         <button class="chip" id="showHidden" title="Also show hidden sessions / folders"><span id="showAllLbl">Hidden</span><span class="n" id="hidCnt"></span></button>
         <button class="chip" id="wikiBtn" title="Thẻ wiki: tóm tắt tự động của mọi session">Wiki</button>
-        <button class="chip" id="libBtn" title="Super Trợ Lý: hỏi bằng lời, nó tra chỉ mục và chỉ đúng session">Super Trợ Lý</button>
       </div>
     </div>
     <div class="list" id="list"></div>
+    <div id="meters" title="Usage gói Claude (giống /usage) và RAM/CPU của máy · bấm xem chi tiết"><div class="mt" id="mClaude"></div><div class="mt" id="mRam"></div><div class="mt" id="mCpu"></div></div>
     <div id="sbResize" class="vres" title="drag to resize"></div>
   </aside>
   <section id="main">
     <div id="top"><button id="menu" title="Hide/show sessions (Ctrl+B)">☰</button><b id="title">—</b><span class="meta" id="meta"></span>
       <span class="tools">
+        <button id="taskBtn" title="Việc còn treo: chờ bồ quyết hoặc đang làm">Việc treo<span class="n" id="taskCnt"></span></button>
+        <span class="sep"></span>
         <span class="thwrap"><button id="themeBtn" title="Theme">☾ theme</button>
           <div id="themeMenu"></div></span>
         <span class="sep"></span>
@@ -564,6 +648,7 @@ body.nosb #side{display:none}
           <div class="bar">
             <button id="clipBtn" class="icon" title="Attach image / file (or paste, or drag & drop)">📎</button><input type="file" id="fileIn" multiple accept="image/*,.txt,.md,.csv,.json,.pdf" style="display:none">
             <select id="model" class="pill" title="model for the next message: tmux sessions get /model <name> first, headless runs get --model"></select>
+            <select id="effort" class="pill" title="effort"></select>
             <select id="mode" class="pill" title="permission mode for claude -p (ignored for tmux sessions)"></select>
             <span style="flex:1"></span>
             <button id="interrupt" title="Interrupt the running turn (Esc or Ctrl+C, like the terminal)">■ Stop</button>
@@ -594,6 +679,14 @@ body.nosb #side{display:none}
   <div class="wh"><b>Wiki</b><input id="wikiQ" placeholder="lọc theo tiêu đề, tóm tắt, từ khoá, file…" autocomplete="off"><span class="cnt" id="wikiCnt"></span><button id="wikiAll" title="xem tất cả session">tất cả</button><button id="wikiClose">✕</button></div>
   <div class="wb" id="wikiBody"></div>
 </dialog>
+<dialog id="taskDlg">
+  <div class="wh"><b>Việc treo</b><span class="cnt" id="taskInfo"></span><button id="taskAdd" title="thêm một việc lên đầu danh sách">+ Thêm</button><button id="taskClose">✕</button></div>
+  <div class="wb" id="taskBody"></div>
+</dialog>
+<dialog id="usageDlg">
+  <div class="uh"><b>Usage &amp; máy</b><span class="cnt" id="usageAt"></span><button id="usageRe" title="lấy số Claude mới ngay (bình thường server chỉ lấy mỗi tiếng một lần)">↻</button><button id="usageClose">✕</button></div>
+  <div id="usageBody"></div>
+</dialog>
 <dialog id="newDlg">
   <form method="dialog">
     <b>New session</b>
@@ -603,6 +696,7 @@ body.nosb #side{display:none}
     <div class="combo"><input id="newCwd" autocomplete="off" spellcheck="false" placeholder="repo name or /path…"><div id="dirList" class="sugg"></div></div>
     <label>First message</label><textarea id="newText" rows="4"></textarea>
     <label>Model</label><select id="newModel"></select>
+    <label>Effort</label><select id="newEffort"></select>
     <label>Permission mode</label><select id="newMode"></select>
     <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end"><button value="cancel">Cancel</button><button class="primary" value="ok" id="newOk">Start</button></div>
   </form>
@@ -620,7 +714,7 @@ async function api(path,opts={}){
   return j;
 }
 const SUG={text:''};
-let state={sessions:{running:[],recent:[],prefs:{hidden:[],hidden_groups:[]}},cur:null,offset:-1,es:null,modes:[],expanded:{},hist:[],histIdx:null,draft:'',modelChoice:{}};
+let state={sessions:{running:[],recent:[],prefs:{hidden:[],hidden_groups:[]}},cur:null,offset:-1,es:null,modes:[],expanded:{},hist:[],histIdx:null,draft:'',modelChoice:{},effort:{}};
 const UI={collapsed:JSON.parse(localStorage.getItem('sc_collapsed')||'{}'),runOnly:localStorage.getItem('sc_runonly')==='1',showHidden:false,filter:'',ft:null};
 const saveUI=()=>{localStorage.setItem('sc_collapsed',JSON.stringify(UI.collapsed));localStorage.setItem('sc_runonly',UI.runOnly?'1':'0');};
 // user-set name > AI title > first prompt > auto-derived name > short id
@@ -628,7 +722,7 @@ const userNamed=s=>s.name&&s.name_source&&s.name_source!=='derived';
 const dispName=s=>userNamed(s)?s.name:(s.title||s.first_prompt||s.name||s.short);
 const subName=s=>{const d=dispName(s);return [s.name&&s.name!==d?s.name:null,s.short].filter(Boolean)[0];};
 const fmtT=ts=>ts?new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
-const esc=s=>(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const esc=s=>(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));  // quotes too: esc() output also lands inside attributes
 
 function sessRow(s,hid,pins,inPinned){
   const h=hid.has(s.sessionId),pinned=pins.has(s.sessionId);
@@ -653,6 +747,7 @@ function renderList(){
   if(UI.ft){renderSearch(L);return;}
   const P=state.sessions.prefs||{hidden:[],hidden_groups:[]};
   const hid=new Set(P.hidden),hidG=new Set(P.hidden_groups),pinned=new Set(P.pinned_groups||[]);
+  const pins=new Set(P.pinned||[]);
   $('#showAllLbl').textContent=pinned.size?'Show all':'Hidden';
   $('#foldersBtn').textContent=pinned.size?`Folders · ${pinned.size}`:'Folders';$('#foldersBtn').classList.toggle('on',pinned.size>0);
   const f=UI.filter.toLowerCase();
@@ -661,15 +756,15 @@ function renderList(){
   // librarian block: always first, outside the repo groups
   let libShown=0;
   const odir=(state.sessions.overseer_dir||'').replace(/\/$/,'');
-  const libs=odir?all.filter(s=>(s.cwd||'').replace(/\/$/,'')===odir):[];
+  const libs=odir?all.filter(s=>(s.cwd||'').replace(/\/$/,'')===odir&&(!hid.has(s.sessionId)||UI.showHidden)):[];
   if(odir&&!(UI.runOnly&&!libs.some(s=>s.kind!=='disk'))){
     libs.sort((a,b)=>rank(a)-rank(b)||((b.startedAt||0)/1000+(b.mtime||0))-((a.startedAt||0)/1000+(a.mtime||0)));
     const gd=document.createElement('div');gd.className='grp libgrp';
-    gd.innerHTML=`<div class="gh" style="cursor:default"><span class="car" style="visibility:hidden">▾</span><b>🦸 Super Trợ Lý</b><span class="cnt">${libs.some(s=>s.kind!=='disk')?'<span class="busy" style="color:var(--ok)">●</span>':''}</span></div>`;
+    gd.innerHTML=`<div class="gh" style="cursor:default"><span class="car" style="visibility:hidden">▾</span><b>🦸 Dylan</b><span class="cnt">${libs.some(s=>s.kind!=='disk')?'<span class="busy" style="color:var(--ok)">●</span>':''}</span></div>`;
     const body=document.createElement('div');body.className='body';
     const show=libs.filter(s=>!f||[s.name,s.title,s.first_prompt].join(' ').toLowerCase().includes(f)).slice(0,2);
-    for(const s of show){body.appendChild(sessRow(s,hid,new Set(),true));libShown++;}
-    if(!libs.length){const m=document.createElement('div');m.className='more';m.textContent='▶ khởi động Super Trợ Lý';m.title='session hỏi-đáp về mọi session khác';m.onclick=openLibrarian;body.appendChild(m);libShown++;}
+    for(const s of show){body.appendChild(sessRow(s,hid,pins,true));libShown++;}
+    if(!libs.length){const m=document.createElement('div');m.className='more';m.textContent='▶ khởi động Dylan';m.title='session hỏi-đáp về mọi session khác';m.onclick=openLibrarian;body.appendChild(m);libShown++;}
     gd.appendChild(body);L.appendChild(gd);
   }
   // bucket by repo
@@ -685,7 +780,6 @@ function renderList(){
   const order=[...groups.values()].sort((a,b)=>(b.busy-a.busy)||(b.running-a.running)||(b.last-a.last));
   let shown=libShown;
   // pinned sessions: always on top, regardless of running-only / folder whitelist
-  const pins=new Set(P.pinned||[]);
   const pinnedItems=all.filter(s=>pins.has(s.sessionId)&&(!hid.has(s.sessionId)||UI.showHidden)&&(!f||[s.name,s.title,s.first_prompt,s.cwd,s.sessionId].join(' ').toLowerCase().includes(f)));
   if(pinnedItems.length){
     pinnedItems.sort((a,b)=>rank(a)-rank(b)||((b.startedAt||0)/1000+(b.mtime||0))-((a.startedAt||0)/1000+(a.mtime||0)));
@@ -736,7 +830,7 @@ async function setPrefs(body){try{state.sessions.prefs=await api('/api/prefs',{m
 function findSess(sid){return [...state.sessions.running,...state.sessions.recent].find(s=>s.sessionId===sid);}
 async function refresh(){
   try{state.sessions=await api('/api/sessions');state.modes=state.sessions.modes||[];fillModes();applyLabels();renderList();updateTop();renderWorking();}
-  catch(e){$('#hint').textContent='list error: '+e.message;$('#hint').className='err';}
+  catch(e){toast('list error: '+e.message,true);}
 }
 function fillModels(){
   const ms=state.sessions.models||[];
@@ -745,6 +839,11 @@ function fillModels(){
     for(const [alias,label] of ms){const o=document.createElement('option');o.value=alias;o.textContent=label;sel.appendChild(o);}
     if(sel.id==='newModel'){sel.value=localStorage.getItem('sc_newModel')||'';sel.onchange=()=>localStorage.setItem('sc_newModel',sel.value);}
     else{sel.onchange=onModelChange;}}
+  const es=state.sessions.efforts||[];
+  for(const sel of [$('#effort'),$('#newEffort')]){if(sel.options.length||!es.length)continue;
+    for(const v of ['',...es]){const o=document.createElement('option');o.value=v;o.textContent=v?'effort: '+v:(sel.id==='effort'?'effort: keep':'effort: default');sel.appendChild(o);}
+    if(sel.id==='newEffort'){sel.value=localStorage.getItem('sc_newEffort')||'';sel.onchange=()=>localStorage.setItem('sc_newEffort',sel.value);}
+    else sel.onchange=onEffortChange;}
   syncModelSel();
 }
 // changing the model: tmux sessions get /model <name> right away; headless ones use --model on the next send
@@ -763,6 +862,17 @@ async function onModelChange(){
     toast('model '+v+' sẽ dùng cho lần gửi tới (claude -p --model '+v+')');
   }
 }
+// effort: tmux sessions get /effort <level> right away (the CLI also saves it as that model's default in
+// settings.json, same as typing it); the others pass --effort on every later send, which saves nothing
+async function onEffortChange(){
+  const v=$('#effort').value,s=findSess(state.cur);if(!s)return;
+  state.effort[state.cur]=v;if(!v)return;
+  if(s.control==='tmux'){
+    try{await api('/api/send',{method:'POST',body:JSON.stringify({sid:state.cur,text:'/effort '+v})});
+      toast('đã gửi /effort '+v+' vào terminal · CLI lưu luôn mức này làm mặc định cho model đang dùng');setTimeout(pollPane,1200);}
+    catch(e){toast(e.message,true);}
+  }else toast('effort '+v+' dùng cho các lần gửi tới (claude --effort '+v+')');
+}
 const modelAlias=m=>{if(!m)return '';m=m.toLowerCase();let best='';for(const [a] of (state.sessions.models||[]))if(m.includes(a.toLowerCase())&&a.length>best.length)best=a;return best;}; // longest match wins so a pinned id beats its family alias
 function syncModelSel(){ // dropdown shows this session's pending choice, else the model it is actually running
   const sel=$('#model');const s=findSess(state.cur);if(!sel.options.length)return;
@@ -773,6 +883,11 @@ function syncModelSel(){ // dropdown shows this session's pending choice, else t
   sel.disabled=locked;
   sel.title=locked?'Không đổi được từ console: session này chạy trong terminal ngoài tmux. Gõ /model trong terminal đó, hoặc chạy lại nó trong tmux.'
     :(s&&s.control==='tmux'?'Chọn là gửi /model <tên> vào terminal ngay':'Model cho lần gửi tới (claude -p --model)');
+  const ef=$('#effort');if(!ef.options.length)return;
+  ef.value=state.effort[state.cur]||'';ef.disabled=locked;
+  ef.title=locked?'Không đổi được từ console: session này chạy trong terminal ngoài tmux. Gõ /effort trong terminal đó.'
+    :(s&&s.control==='tmux'?'Chọn là gửi /effort <mức> vào terminal ngay; CLI lưu luôn mức này làm mặc định cho model đang dùng'
+      :'Effort cho các lần gửi tới (claude --effort), không đổi mặc định');
 }
 function fillModes(){fillModels();for(const sel of [$('#mode'),$('#newMode')]){if(sel.options.length)continue;for(const m of state.modes){const o=document.createElement('option');o.value=o.textContent=m;sel.appendChild(o);} sel.value=localStorage.getItem('sc_mode')||'acceptEdits';sel.onchange=()=>localStorage.setItem('sc_mode',sel.value);}}
 function updateTop(){
@@ -792,7 +907,7 @@ function updateTop(){
   h.innerHTML='';
   if(c==='locked'){
     const tn=(s.group_name||'ws').replace(/[^A-Za-z0-9_-]/g,'-').slice(0,20);
-    const cmd=`tmux new -s ${tn} 'claude --resume ${s.sessionId}'`;
+    const cmd=`${s.cwd?`cd '${s.cwd.replace(/'/g,"'\\''")}' && `:''}tmux new -s ${tn} 'claude --resume ${s.sessionId}'`;
     h.innerHTML=`Read-only: open in a terminal outside tmux. To control it here: type <code>/exit</code> there, then run <code id="mvcmd">${esc(cmd)}</code> <button id="cpcmd" style="padding:1px 8px;font-size:11px">copy</button>. Or just /exit it and Send will resume it headlessly.`;
     $('#cpcmd').onclick=()=>{navigator.clipboard.writeText(cmd).then(()=>{$('#cpcmd').textContent='copied';setTimeout(()=>$('#cpcmd').textContent='copy',1500);});};
   } else
@@ -800,7 +915,8 @@ function updateTop(){
     c==='background'?`Read-only: background session is running. Use "claude attach ${s.short}" in a terminal.`:
     c==='job'?'A claude -p run for this session is in progress…':
     'Send mở lại session này trong tmux (session tương tác thật: artifact, hộp xin quyền, /lệnh đều hoạt động) rồi gõ tin vào. Lần đầu mất khoảng 5–10 giây để Claude khởi động.';
-  $('#send').disabled=!(c==='tmux'||c==='resume');
+  if(state.hint&&Date.now()<state.hint.until){h.textContent=state.hint.msg;h.className=state.hint.err?'err':'';}  // a recent toast outlives the 6s refresh
+  $('#send').disabled=state.sending||!(c==='tmux'||c==='resume');
   $('#stopBtn').style.display=(c==='job'||c==='background')?'':'none';
 }
 // rendered chats are kept per session (DOM fragment + render state) so switching back is instant and only
@@ -826,13 +942,17 @@ function select(sid,opts={}){
   if(typeof closeViewer==='function')closeViewer();
   if(v){const log=$('#log');log.appendChild(v.frag);state.offset=v.offset;state.hist=v.hist;Object.assign(R,v.R);state.artifactMap=v.artifactMap;log.scrollTop=log.scrollHeight;openStream();pollPane();return;}
   loadArtifactMap();
-  loadTranscript(-1).then(openStream);
+  loadTranscript(-1).then(ok=>{if(ok)openStream();});
 }
+// resolves false when the user switched session while it loaded: the result belongs to a session no longer shown
 async function loadTranscript(offset){
-  try{const r=await api(`/api/transcript?sid=${state.cur}&offset=${offset}`);state.offset=r.offset;appendItems(r.items,true);}
-  catch(e){$('#log').innerHTML=`<div id="empty">${esc(e.message)}</div>`;}
+  const sid=state.cur;
+  try{const r=await api(`/api/transcript?sid=${sid}&offset=${offset}`);if(sid!==state.cur)return false;state.offset=r.offset;appendItems(r.items,true);}
+  catch(e){if(sid!==state.cur)return false;$('#log').innerHTML=`<div id="empty">${esc(e.message)}</div>`;}
+  return true;
 }
 function openStream(){
+  if(state.es){try{state.es.close();}catch(e){}state.es=null;}  // never two streams: each would append every item
   const es=new EventSource(`/api/stream?sid=${state.cur}&offset=${state.offset}${TOKEN?'&token='+encodeURIComponent(TOKEN):''}`);
   state.es=es;
   es.addEventListener('items',ev=>{const d=JSON.parse(ev.data);state.offset=d.offset;appendItems(d.items,false);});
@@ -874,12 +994,14 @@ function linkify(h){
   return h.split(/(<code>[\s\S]*?<\/code>)/).map((seg,i)=>{
     if(i%2===1){const inner=seg.slice(6,-7);const m=inner.match(CODE_PATH_RE);return m?'<code><a href="#" class="flink" data-path="'+m[1]+'" title="open in the viewer">'+inner+'</a></code>':seg;}
     seg=seg.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,(m,t,u)=>mkA(u,t));
-    seg=seg.replace(/(^|[^"'=])(https?:\/\/[^\s<>"'`*]+?)([.,;:!?)\]]*)(?=[\s*]|$|<)/g,(m,pre,url,tail)=>pre+mkA(url,url)+tail);
+    seg=seg.replace(/(^|[^"'=])(https?:\/\/[^\s<>"'`*]+?)((?:[.,;:!?)\]]|&quot;|&#39;)*)(?=[\s*]|$|<)/g,(m,pre,url,tail)=>pre+mkA(url,url)+tail);
     return linkSessions(linkFiles(seg));
   }).join('');
 }
 const TOOL_IN=new Map(); // tool_use id -> input (captions for images that a Read returned)
-const imgSrc=u=>{if(/^(https?:|data:)/.test(u))return u;const s=findSess(state.cur);const root=(s&&(s.group||s.cwd))||'/';if(u.startsWith('~/'))u='/home/'+(location.hostname||'')+u.slice(1);
+// the server's home dir (sent with /api/sessions): "~/x" is the user's home, not /home/<hostname>
+const expandHome=p=>p.startsWith('~/')?((state.sessions&&state.sessions.home)||(typeof DP!=='undefined'&&DP.home)||'~')+p.slice(1):p;
+const imgSrc=u=>{if(/^(https?:|data:)/.test(u))return u;const s=findSess(state.cur);const root=(s&&(s.group||s.cwd))||'/';u=expandHome(u);
   if(u.startsWith('/')){if(root&&u.startsWith(root+'/'))return rawUrl(root,u.slice(root.length+1));const i=u.lastIndexOf('/');return rawUrl(u.slice(0,i)||'/',u.slice(i+1));}return rawUrl(root,u.replace(/^\.\//,''));};
 const imgsHtml=imgs=>imgs&&imgs.length?`<div class="imgs">${imgs.map(i=>`<img class="tximg" src="data:${i.media_type};base64,${i.data}" alt="">`).join('')}</div>`:'';
 document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('img.tximg,img.mdimg');if(im){let lb=$('#lb');if(!lb){lb=document.createElement('div');lb.id='lb';lb.onclick=()=>lb.classList.remove('on');document.body.appendChild(lb);}lb.innerHTML=`<img src="${im.src}" alt="">`;lb.classList.add('on');}});
@@ -920,6 +1042,7 @@ function toolShort(name,inp){ if(!inp||typeof inp!=='object')return '';
   return String(v).replace(/\s+/g,' ').slice(0,110);}
 // rendering state: one open "activity" group collects tool calls / results / thinking / interim notes
 const R={act:null,n:0,tools:[],lastAssistant:null,lastKind:null,lastTool:null,lastTs:0,paneBusy:false,sentAt:0,bgAgents:0,pendingBg:new Map()};
+const BG_IDS=new Map();  // background task / agent id -> the tool_use id that started it (tool_use ids are unique, so one map serves every session)
 function bgPending(){const cutoff=Date.now()-3*3600*1000;for(const [k,t] of R.pendingBg)if(t<cutoff)R.pendingBg.delete(k);return R.pendingBg.size;}
 function isBusy(){
   const s=findSess(state.cur);if(!s)return false;
@@ -1030,7 +1153,8 @@ function appendItems(items,initial){
       actAdd(log,d,null,!initial);renderWorking();continue;
     }
     if(it.role==='user'&&!it.meta&&/^\s*<(system-reminder|local-command|command-name)/.test(it.text||''))it.meta=true;
-    if(it.role==='user'&&!it.meta){const pend=[...log.querySelectorAll('.msg.user.pending')].find(x=>x.dataset.echo===it.text);if(pend)pend.remove();
+    if(it.role==='user')dropEcho(log,it);
+    if(it.role==='user'&&!it.meta){
       d.className='msg user';if(it.ts)d.dataset.ts=it.ts;d.innerHTML=`<div class="hdr"><span class="who">${avatar('human')}<span class="lbl u" title="click to rename">${esc(LBL.user)}</span></span><span class="ts">${fmtT(it.ts)}</span></div>${linkify(esc(it.text))}${imgsHtml(it.images)}`;log.appendChild(d);R.act=null;R.lastAssistant=null;}
     else if(it.role==='user'){d.className='msg meta_user';d.innerHTML=`<details><summary>system message (${(it.text||'').length} chars)</summary>${esc(it.text)}</details>`;actAdd(log,d,null,!initial);}
     else if(it.role==='assistant'){if(typeof clearLive==='function')clearLive();if(it.model){const s=findSess(state.cur);if(s&&s.model!==it.model){s.model=it.model;if(state.modelChoice[state.cur]===modelAlias(it.model))delete state.modelChoice[state.cur];updateTop();syncModelSel();}}
@@ -1038,8 +1162,11 @@ function appendItems(items,initial){
       d.className='msg assistant';if(it.ts)d.dataset.ts=it.ts;d.innerHTML=`<div class="hdr"><span class="who">${avatar('agent')}<span class="lbl a" title="click to rename">${esc(LBL.agent)}</span></span><span class="ts">${fmtT(it.ts)}</span></div>${md(it.text)}`;log.appendChild(d);R.lastAssistant=d;R.act=null;}
     else if(it.role==='tool_use'){d.className='msg tool_use';const inp=safeJson(it.input);const short=toolShort(it.name,inp);if(it.id&&inp){TOOL_IN.set(it.id,{name:it.name,inp});if(TOOL_IN.size>2000)TOOL_IN.delete(TOOL_IN.keys().next().value);}
       if(it.id&&inp&&(inp.run_in_background===true||(it.name==='Agent'&&inp.subagent_type!=='fork')))R.pendingBg.set(it.id,Date.parse(it.ts)||Date.now());
+      // a task stopped with TaskStop never sends a task-notification: drop it here
+      if(it.name==='TaskStop'&&inp){const k=BG_IDS.get(inp.task_id||inp.shell_id);if(k)R.pendingBg.delete(k);}
       d.innerHTML=`<details><summary><span class="tn">${esc(it.name)}</span>${short?`<span class="td">${esc(short)}</span>`:''}</summary><pre class="ti">${esc(prettyJson(inp,it.input))}${it.truncated?' …':''}</pre></details>`;actAdd(log,d,it.name,!initial);}
     else if(it.role==='tool_result'){d.className='msg tool_result'+(it.is_error?' err':'');const t=(it.text||'').replace(/^\s+/,'');const first=t.split('\n')[0].slice(0,140);
+      {const bm=/(?:background with ID|agentId): ([\w-]+)/.exec(t.slice(0,600));if(bm&&it.tool_use_id)BG_IDS.set(bm[1],it.tool_use_id);}  // task id -> tool_use id, for TaskStop
       // only Claude Code's own background-task acknowledgements count (a tool result that merely mentions "background" does not)
       if(it.tool_use_id&&/(command|agent|task)[^\n]{0,60}(running|started) in (the )?background[^\n]{0,40}\bid\b|background (task|agent|command) id[:\s]/i.test(t.slice(0,400)))R.pendingBg.set(it.tool_use_id,Date.parse(it.ts)||Date.now());
       d.innerHTML=t.length>first.length?`<details><summary><span class="rl">⎿</span>${esc(first)||'<i>result</i>'}<span class="rc">${t.length>1000?(t.length/1000).toFixed(1)+'k':t.length} chars${it.is_error?' · error':''}</span></summary><pre class="ti">${esc(t)}</pre></details>`:`<span class="rl">⎿</span>${esc(t)||'<i>(empty result)</i>'}`;actAdd(log,d,null,!initial);
@@ -1057,24 +1184,40 @@ function appendItems(items,initial){
   renderWorking();
   if(initial||atBottom)log.scrollTop=log.scrollHeight;
 }
-function toast(msg,err){const h=$('#hint');h.textContent=msg;h.className=err?'err':'';}
+function toast(msg,err){const h=$('#hint');h.textContent=msg;h.className=err?'err':'';state.hint={msg,err:!!err,until:Date.now()+(err?15000:6000)};}
+// the "sending…" copy of a message goes once the transcript has it. The CLI trims the text it stores (a trailing space
+// or newline is gone), so compare loosely; a typed message that still matches none takes the oldest copy (sends are in
+// order), and a slash command comes back as <command-name>/x</command-name>
+const echoKey=t=>(t||'').normalize('NFC').replace(/\s+/g,' ').trim();
+function dropEcho(log,it){
+  const pend=[...log.querySelectorAll('.msg.user.pending')];if(!pend.length)return;
+  const cmd=/<command-name>(\/[^<\s]+)<\/command-name>/.exec(it.text||'');
+  if(it.meta&&!cmd)return;
+  const k=echoKey(it.text),hit=cmd?pend.find(x=>(echoKey(x.dataset.echo)+' ').startsWith(cmd[1]+' '))
+    :pend.find(x=>echoKey(x.dataset.echo)===k)||pend[0];
+  if(hit)hit.remove();
+}
 function echoUser(text){
   const log=$('#log');const d=document.createElement('div');d.className='msg user pending';d.dataset.echo=text;
   d.innerHTML=`<div class="hdr"><span class="who">${avatar('human')}<span class="lbl u">${esc(LBL.user)}</span></span><span class="ts">sending…</span></div>${esc(text)}`;
   log.appendChild(d);log.scrollTop=log.scrollHeight;return d;
 }
 async function send(){
+  // Enter must obey the button: a second send while a resume is starting kills that tmux session and types twice
+  if(state.sending)return;
+  if($('#send').disabled){const h=$('#hint');h.classList.add('err');setTimeout(()=>h.classList.remove('err'),4000);return;}  // read-only session: point at the reason instead of ignoring the key
   let text=$('#text').value;
   if(ATT.length)text=(text.trim()?text.trimEnd()+'\n':'')+ATT.map(a=>'@'+a.path).join(' ');
   if(!text.trim()||!state.cur)return;
+  state.sending=true;
   const btn=$('#send');btn.disabled=true;const echo=echoUser(text);
   {const s=findSess(state.cur);if(s&&s.control==='resume')toast('đang mở session trong tmux… (5–10 giây)');}
   const s0=findSess(state.cur);let model=$('#model').value||null;
   if(model&&s0&&modelAlias(s0.model)===model)model=null; // already on that tier
-  try{const r=await api('/api/send',{method:'POST',body:JSON.stringify({sid:state.cur,text,mode:$('#mode').value,model})});
+  try{const r=await api('/api/send',{method:'POST',body:JSON.stringify({sid:state.cur,text,mode:$('#mode').value,model,effort:s0&&s0.control!=='tmux'?(state.effort[state.cur]||null):null})});
     $('#text').value='';autoGrow();state.histIdx=null;ATT.length=0;renderAtt();R.sentAt=Date.now();if(r.model&&s0){s0.model=r.model;delete state.modelChoice[state.cur];syncModelSel();}R.lastKind='user';renderWorking();toast(r.via==='tmux-start'?'đã mở session trong tmux ('+r.target+') và gửi tin':'sent via '+r.via+(r.target?' → '+r.target:'')+(r.cwd?' in '+r.cwd:'')+(r.model?' · model → '+r.model:''));refresh();}
   catch(e){toast(e.message,true);echo.remove();}
-  finally{btn.disabled=false;updateTop();}
+  finally{state.sending=false;btn.disabled=false;updateTop();}
 }
 $('#send').onclick=send;
 $('#interrupt').onclick=interruptTurn;
@@ -1167,7 +1310,8 @@ function hiLine(raw,lang){
   return out+(cmt?'<span class="c">'+esc(cmt)+'</span>':'');
 }
 function langOf(rel){const e=(rel.split('.').pop()||'').toLowerCase();return({html:'html',htm:'html',py:'py',pyi:'py',sh:'sh',zsh:'sh',bash:'sh',js:'js',ts:'js',tsx:'js',jsx:'js',json:'js',c:'c',h:'c',cpp:'c',hpp:'c',go:'go',rs:'rs',java:'java',yaml:'yaml',yml:'yaml',toml:'toml',cfg:'toml',ini:'toml',md:'md',txt:'txt'})[e]||'txt';}
-const rawUrl=(root,rel)=>`/api/raw?root=${encodeURIComponent(root)}&rel=${encodeURIComponent(rel)}${TOKEN?'&token='+encodeURIComponent(TOKEN):''}`;
+// no token in the URL: a previewed page could read it from its own location; the server's HttpOnly cookie authenticates
+const rawUrl=(root,rel)=>`/api/raw?root=${encodeURIComponent(root)}&rel=${encodeURIComponent(rel)}`;
 function renderViewer(){
   const r=PV.data,body=$('#pvBody');if(!r)return;body.innerHTML='';body.classList.remove('frame');
   const lang=langOf(PV.rel);const renderable=lang==='md'||lang==='html';
@@ -1182,6 +1326,8 @@ function renderViewer(){
   pre.innerHTML=r.text.split('\n').map(l=>'<span class="l">'+hiLine(l,lang)+'</span>').join('');body.appendChild(pre);
 }
 async function openPreview(rel,opts={}){
+  // on a phone the file panel is a full-screen overlay above the viewer: close it or the preview stays hidden
+  if(matchMedia('(max-width:800px)').matches&&document.body.classList.contains('files'))toggleFiles(false);
   const root=opts.root||TREE.root;
   PV.rel=rel;PV.root=root;PV.url=opts.url||null;PV.raw=false;PV.data=null;
   $('#viewer').classList.add('on');$('#main').classList.add('viewing');$('#pvName').textContent=opts.title?opts.title+' · '+rel:rel;$('#pvName').title=root+'/'+rel;$('#pvInfo').textContent='loading…';$('#pvBody').innerHTML='';
@@ -1199,7 +1345,7 @@ function closeViewer(){$('#viewer').classList.remove('on');$('#main').classList.
 async function openPreviewPath(p,opts={}){
   const s=findSess(state.cur);const groupRoot=(s&&(s.group||s.cwd))||TREE.root||'/';
   p=p.replace(/:\d+(?::\d+)?$/,'').replace(/\/+$/,'');
-  if(p.startsWith('~/'))p=p.replace(/^~/,'/home/'+(location.hostname||'')); // best effort; absolute paths are the norm
+  p=expandHome(p);
   if(p.startsWith('/')){
     if(groupRoot&&p.startsWith(groupRoot+'/'))return openPreview(p.slice(groupRoot.length+1),{root:groupRoot,...opts});
     const i=p.lastIndexOf('/');return openPreview(p.slice(i+1),{root:p.slice(0,i)||'/',...opts});
@@ -1285,10 +1431,11 @@ $('#send').addEventListener('click',askNotify,{once:true});
 // ---- live tmux screen + key buttons (everything the transcript doesn't show: permission prompts, menus, plan approval)
 const TERM={on:false,timer:null,lastWait:false,lastText:''};
 async function pollPane(){
-  const s=findSess(state.cur);
+  const sid=state.cur;const s=findSess(sid);
   if(!s||s.control!=='tmux'){return;}
   try{
-    const r=await api(`/api/pane?sid=${state.cur}&lines=45`);
+    const r=await api(`/api/pane?sid=${sid}&lines=45`);
+    if(sid!==state.cur)return;  // switched meanwhile: this pane's prompt must not appear (or be answered) in another session
     if(r.text!==TERM.lastText){const sc=$('#termScreen');const stick=sc.scrollHeight-sc.scrollTop-sc.clientHeight<40;sc.textContent=r.text;if(stick)sc.scrollTop=sc.scrollHeight;TERM.lastText=r.text;}
     const busyNow=/esc to interrupt/i.test(r.text)&&!r.waiting;
     if(busyNow){R.paneBusy=true;R.paneBusyTs=Date.now();}else if(Date.now()-(R.paneBusyTs||0)>2500)R.paneBusy=false;
@@ -1424,7 +1571,7 @@ $('#text').addEventListener('keydown',e=>{
     if(e.key==='ArrowDown'){CP.sel=(CP.sel+1)%CP.items.length;renderCmd();e.preventDefault();return;}
     if(e.key==='ArrowUp'){CP.sel=(CP.sel-1+CP.items.length)%CP.items.length;renderCmd();e.preventDefault();return;}
     if(e.key==='Enter'||e.key==='Tab'){pickCmd(CP.sel);e.preventDefault();return;}
-    if(e.key==='Escape'){closeCmd();e.preventDefault();return;}
+    if(e.key==='Escape'){closeCmd();e.preventDefault();e.stopPropagation();return;}  // close the popup only, do not interrupt the turn
   }
   if(e.ctrlKey&&(e.key==='r'||e.key==='R')){e.preventDefault();if(CP.open&&CP.mode==='hist'){CP.sel=(CP.sel+1)%Math.max(1,CP.items.length);renderCmd();}else histSearch();return;}
   const ta=e.target,before=ta.value.slice(0,ta.selectionStart),after=ta.value.slice(ta.selectionEnd);
@@ -1515,21 +1662,126 @@ async function openWiki(sid){
   else{WIKI.mode='all';renderWiki();try{WIKI.list=await api('/api/wiki');}catch(e){toast(e.message,true);}renderWiki();$('#wikiQ').focus();}
 }
 $('#wikiBtn').onclick=()=>openWiki(null);
+// ---- "Việc treo": pending tasks the server keeps in <config>/tasks.json (Dylan edits the same file); a field saves on change
+const TASKS={list:[],st:['Chờ bồ','Đang làm','Xong','Bỏ']};
+const taskOpen=t=>t.status==='Chờ bồ'||t.status==='Đang làm';
+function taskCard(t,i){
+  const id=esc(t.id),f=(k,ph,cls='')=>`<input class="${cls}" data-id="${id}" data-k="${k}" value="${esc(t[k])}" placeholder="${ph}">`;
+  const ses=t.sid?`<button class="tses" data-open="${id}" title="mở session ${esc(t.sid)}">💬 mở session</button>`
+    :`<button class="tses mk" data-mk="${id}" title="tạo session mới cho việc này, điền sẵn repo và lời dặn; tạo xong việc chuyển sang Đang làm">+ tạo session</button>`;
+  return `<div class="wc tk"><div class="r1">${f('title','tên việc','ti')}${ses}<select data-id="${id}" data-k="status" data-s="${esc(t.status)}">`+
+    TASKS.st.map(s=>`<option${s===t.status?' selected':''}>${esc(s)}</option>`).join('')+`</select><button class="tdel" data-del="${id}" title="xoá việc này">✕</button></div>`+
+    f('waiting','đang chờ gì…','wt')+
+    `<div class="tm">${f('owner','ai xử lý')}${f('repo','repo')}${f('since','từ ngày (YYYY-MM-DD)')}${f('link','link https://…')}${f('sid','session id / session://…')}${t.link?`<a href="${esc(t.link)}" target="_blank" rel="noopener">mở link ↗</a>`:''}</div>`+
+    `<textarea data-id="${id}" data-k="note" rows="1" placeholder="ghi chú…">${esc(t.note)}</textarea></div>`;
+}
+function renderTasks(){
+  const all=TASKS.list.map((t,i)=>[t,i]),open=all.filter(([t])=>taskOpen(t)),done=all.filter(([t])=>!taskOpen(t));
+  $('#taskCnt').textContent=open.length||'';$('#taskBtn').classList.toggle('has',open.length>0);
+  $('#taskInfo').textContent=`${open.length} đang treo · ${done.length} xong/bỏ`;
+  if(!$('#taskDlg').open)return;
+  $('#taskBody').innerHTML=(open.map(([t,i])=>taskCard(t,i)).join('')||'<div class="pend">không còn việc nào treo</div>')+
+    (done.length?`<details><summary class="wg">Xong / Bỏ (${done.length})</summary>${done.map(([t,i])=>taskCard(t,i)).join('')}</details>`:'');
+}
+async function loadTasks(){try{const r=await api('/api/tasks');TASKS.list=r.tasks;TASKS.st=r.statuses;}catch(e){}renderTasks();}
+// one change at a time ({op:'add'|'set'|'del'}): the server applies it to the file as it is now, so Dylan's edits survive
+async function taskEdit(op,rerender){
+  const n=TASKS.list.length;
+  try{TASKS.list=(await api('/api/tasks',{method:'POST',body:JSON.stringify(op)})).tasks;}catch(e){toast(e.message,true);}
+  if(rerender||TASKS.list.length!==n)renderTasks();else $('#taskCnt').textContent=TASKS.list.filter(taskOpen).length||'';
+}
+const taskById=id=>TASKS.list.find(t=>t.id===id);
+// what was typed in a task's session field -> a full session id; '' to clear; null when it names no single session
+function taskSid(v){
+  v=v.trim().replace(/^session:\/\//i,'').split(/[?#]/)[0].toLowerCase();if(!v)return '';
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v))return v;
+  if(!/^[0-9a-f-]{6,}$/.test(v))return null;
+  const m=new Set([...state.sessions.running,...state.sessions.recent].map(s=>s.sessionId).filter(s=>s.startsWith(v)));
+  return m.size===1?[...m][0]:null;
+}
+$('#taskBtn').onclick=()=>{$('#taskDlg').showModal();loadTasks();};
+$('#taskClose').onclick=()=>$('#taskDlg').close();
+$('#taskAdd').onclick=async()=>{await taskEdit({op:'add',task:{title:'Việc mới',status:TASKS.st[0],since:new Date().toLocaleDateString('sv')}},true);const el=$('#taskBody .ti');if(el){el.focus();el.select();}};
+$('#taskBody').addEventListener('change',e=>{
+  const el=e.target,k=el.dataset.k,t=taskById(el.dataset.id);if(!k||!t)return;
+  if(k==='title'&&!el.value.trim()){el.value=t.title;return;}  // an empty title would drop the task on the server
+  let v=el.value;
+  if(k==='sid'){v=taskSid(v);if(v===null){toast('không thấy đúng một session khớp "'+el.value.trim()+'": dán id đầy đủ, link session://, hoặc 8 ký tự đầu của một session trong danh sách',true);el.value=t.sid||'';return;}}
+  t[k]=v;taskEdit({op:'set',id:t.id,set:{[k]:v}},k==='status'||k==='link'||k==='sid');
+});
+// a new session for a task: the usual "+ New" dialog, filled from the task; the started session is saved back on it
+async function taskSession(t){
+  TASKS.pending=t.id;$('#taskDlg').close();
+  $('#newName').value=t.title.slice(0,80);
+  $('#newText').value=[`Việc treo: ${t.title}`,t.waiting&&`Đang chờ: ${t.waiting}`,t.link&&`Link: ${t.link}`,t.note&&`Ghi chú: ${t.note}`].filter(Boolean).join('\n')+
+    '\n\nĐọc bối cảnh ở trên, báo ngắn cho mình việc đang ở bước nào và bước tiếp theo là gì, rồi làm tiếp. Gặp quyết định của mình thì dừng lại hỏi.';
+  DP.lsCache={};$('#newDlg').returnValue='';$('#newCwd').value=t.repo||'';$('#newDlg').showModal();
+  await loadDirCands();
+  const c=t.repo&&DP.cands.find(c=>c.name===t.repo||c.path.endsWith('/'+t.repo));
+  $('#newCwd').value=c?c.path:(t.repo||'');$('#newCwd').focus();
+}
+$('#taskBody').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]'),m=e.target.closest('[data-mk]');
+  if(o){const t=taskById(o.dataset.open);if(t){$('#taskDlg').close();select(t.sid);}return;}
+  if(m){const t=taskById(m.dataset.mk);if(t)taskSession(t);return;}
+  const b=e.target.closest('[data-del]');if(!b)return;const t=taskById(b.dataset.del);
+  if(t&&confirm('Xoá việc "'+t.title+'"?'))taskEdit({op:'del',id:t.id},true);
+});
+loadTasks();setInterval(()=>{if(!document.hidden&&!$('#taskDlg').open)loadTasks();},60000);
+// meters at the foot of the sidebar: Claude plan usage (the numbers /usage shows) and this machine's RAM / CPU;
+// a click opens every Claude limit with its reset time, plus RAM, swap, CPU and load
+const USG={d:null,m:null};
+const usgCol=p=>p>=90?'var(--err)':p>=70?'var(--busy)':'var(--acc)';
+const gb=b=>(b/2**30).toFixed(1)+'G';
+function usgReset(iso){
+  if(!iso)return'';const t=new Date(iso),m=Math.round((t-Date.now())/60000);
+  if(m<=0)return'đã reset';const d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+  return `reset sau ${d?`${d} ngày ${h}g`:h?`${h}g ${m%60}p`:`${m}p`} · ${t.toLocaleString('vi-VN',{weekday:'short',hour:'2-digit',minute:'2-digit'})}`;
+}
+const fill=p=>`<i style="width:${Math.min(100,p||0)}%;background:${usgCol(p||0)}"></i>`;
+const meter=(label,p)=>p==null?'':`<span>${label}</span><span class="mb">${fill(p)}</span><span class="mv">${p}%</span>`;
+const row=(label,p,sub)=>`<div class="ur"><div class="ul"><span>${esc(label)}</span><b>${p??'?'}%</b></div><div class="ubar">${fill(p)}</div><div class="ut">${esc(sub||'')}</div></div>`;
+function machineView(){ // -> [ram %, cpu %, dialog rows html] or null off Linux / before the first answer
+  const m=USG.m;if(!m||!m.mem_total)return null;
+  const ram=Math.round(100*(1-m.mem_avail/m.mem_total)),sw=m.swap_total?Math.round(100*(1-m.swap_free/m.swap_total)):null;
+  return [ram,m.cpu,row('RAM',ram,`dùng ${gb(m.mem_total-m.mem_avail)} / ${gb(m.mem_total)} · trống ${gb(m.mem_avail)}`)+
+    (sw==null?'':row('Swap',sw,`dùng ${gb(m.swap_total-m.swap_free)} / ${gb(m.swap_total)}`))+
+    row('CPU',m.cpu,`${m.cpus} lõi · load ${m.load.join(' ')}`)];
+}
+function renderUsage(){
+  const d=USG.d||{rows:[]},all=d.rows.filter(r=>!r.model),ps=(all.length?all:d.rows).map(r=>r.percent).filter(p=>p!=null),mv=machineView();/* the footer meter is the plan-wide limit; per-model rows (Fable…) only in the dialog */
+  $('#mClaude').innerHTML=meter('Claude',ps.length?Math.max(...ps):null);
+  $('#mRam').innerHTML=meter('RAM',mv&&mv[0]);$('#mCpu').innerHTML=meter('CPU',mv&&mv[1]);
+  if(!$('#usageDlg').open)return;
+  $('#usageAt').textContent=d.fetched_at?'Claude cập nhật '+new Date(d.fetched_at*1000).toLocaleTimeString('vi-VN'):'';
+  $('#usageBody').innerHTML='<div class="us">Claude</div>'+
+    (d.error?`<div class="uerr">không lấy được: ${esc(d.error)}${d.rows.length?' · đang hiện số cũ':''}${d.next_at?` · tự lấy lại lúc ${new Date(d.next_at*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} hoặc bấm ↻`:''}</div>`:'')+
+    d.rows.map(r=>row(r.label,r.percent,usgReset(r.resets_at))).join('')+
+    (d.extra?`<div class="ut">Extra usage đang bật${d.extra.utilization!=null?` · đã dùng ${d.extra.utilization}%`:''}</div>`:'')+
+    (!d.rows.length&&!d.error?'<div class="ut">đang tải…</div>':'')+
+    (mv?'<div class="us">Máy</div>'+mv[2]:'');
+}
+// the server asks Anthropic only on force (↻) or once an hour; every other load reads what it holds
+async function loadUsage(force){try{USG.d=await api('/api/usage'+(force?'?force=1':''));}catch(e){USG.d={rows:(USG.d||{}).rows||[],error:e.message};}renderUsage();}
+async function loadMachine(){try{USG.m=await api('/api/machine');}catch(e){}renderUsage();}
+$('#meters').onclick=()=>{$('#usageDlg').showModal();renderUsage();loadUsage();loadMachine();};
+$('#usageRe').onclick=()=>{loadUsage(true);loadMachine();};$('#usageClose').onclick=()=>$('#usageDlg').close();
+loadUsage();loadMachine();
+setInterval(()=>{if(!document.hidden)loadUsage();},120000);setInterval(()=>{if(!document.hidden)loadMachine();},15000);
 // the assistant: one session living in the assistant dir (CLAUDE.md there tells it how to use `session-console wiki`)
 async function openLibrarian(){
-  const dir=state.sessions.overseer_dir;if(!dir){toast('server cũ, chưa có Super Trợ Lý',true);return;}
+  const dir=state.sessions.overseer_dir;if(!dir){toast('server cũ, chưa có Dylan',true);return;}
   const all=[...state.sessions.running,...state.sessions.recent];
   const run=all.find(s=>s.kind!=='disk'&&s.alive!==false&&(s.cwd||'').replace(/\/$/,'')===dir);
   if(run){select(run.sessionId);return;}
   const old=all.find(s=>(s.cwd||'').replace(/\/$/,'')===dir);
-  if(old){select(old.sessionId);toast('Super Trợ Lý đang nghỉ · gửi một tin là nó chạy lại (claude --resume)');return;}
-  toast('đang khởi động Super Trợ Lý…');
-  try{const r=await api('/api/new',{method:'POST',body:JSON.stringify({cwd:dir,name:'Super Trợ Lý',mode:'acceptEdits',model:$('#newModel').value||null,
+  if(old){select(old.sessionId);toast('Dylan đang nghỉ · gửi một tin là nó chạy lại (claude --resume)');return;}
+  toast('đang khởi động Dylan…');
+  try{const r=await api('/api/new',{method:'POST',body:JSON.stringify({cwd:dir,name:'Dylan',mode:'acceptEdits',model:$('#newModel').value||null,effort:$('#newEffort').value||null,
       text:'Chào. Chạy `session-console wiki now --running` và `session-console wiki list --days 3`, rồi tóm tắt trong 5-8 dòng các session gần đây đang làm gì, kèm link session:// cho từng cái.'})});
     await refresh();select(r.sessionId);}
   catch(e){toast(e.message,true);}
 }
-$('#libBtn').onclick=openLibrarian;
 $('#wikiCur').onclick=()=>{if(state.cur)openWiki(state.cur);};
 $('#wikiAll').onclick=()=>openWiki(null);
 $('#wikiClose').onclick=()=>$('#wikiDlg').close();
@@ -1565,6 +1817,12 @@ $('#runOnly').classList.toggle('on',UI.runOnly);$('#runOnly').onclick=()=>{UI.ru
 $('#showHidden').onclick=()=>{UI.showHidden=!UI.showHidden;$('#showHidden').classList.toggle('on',UI.showHidden);renderList();};
 (function(){if(localStorage.getItem('sc_nosb')==='1')document.body.classList.add('nosb');})();
 function toggleSidebar(){
+  // up to 1100px the file panel takes the sidebar's place (body.files #side is hidden): ☰ switches back to sessions
+  if(window.innerWidth<=1100&&document.body.classList.contains('files')){
+    toggleFiles(false);
+    if(window.innerWidth<=800)$('#side').classList.add('open');else{document.body.classList.remove('nosb');localStorage.setItem('sc_nosb','0');}
+    return;
+  }
   if(window.innerWidth<=800){$('#side').classList.toggle('open');return;}     // phone: drawer
   const off=document.body.classList.toggle('nosb');localStorage.setItem('sc_nosb',off?'1':'0');$('#menu').title=off?'Show sessions (Ctrl+B)':'Hide sessions (Ctrl+B)';
 }
@@ -1600,6 +1858,8 @@ const THEMES=[
   ['nord','Nord',['#242933','#2e3440','#88c0d0','#eceff4']],
   ['solarized','Solarized Dark',['#00212b','#002b36','#268bd2','#eee8d5']],
   ['gruvbox','Gruvbox Dark',['#1d2021','#282828','#83a598','#ebdbb2']],
+  ['forest','Forest',['#0f1712','#15201a','#8cc084','#e8eee0']],
+  ['christmas','Christmas',['#0b1410','#3a1a1e','#f2c14e','#f4f1ea']],
 ];
 const LIGHT_THEMES=new Set(['light','github-light']);
 function applyTheme(name){document.documentElement.dataset.theme=name==='dark'?'':name;localStorage.setItem('sc_theme',name);syncTheme();}
@@ -1613,7 +1873,7 @@ $('#themeBtn').onclick=e=>{e.stopPropagation();$('#themeMenu').classList.toggle(
 document.addEventListener('click',e=>{if(!e.target.closest('.thwrap'))$('#themeMenu').classList.remove('open');});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='b'||e.key==='B')&&!e.shiftKey){e.preventDefault();toggleSidebar();}});
 $('#list').addEventListener('click',e=>{if((e.target.closest('.sess')||e.target.closest('.sr'))&&!e.target.classList.contains('xb'))$('#side').classList.remove('open');});
-$('#loadAll').onclick=()=>{if(!state.cur)return;if(state.es)state.es.close();VIEWS.delete(state.cur);$('#log').innerHTML='';R.act=null;R.lastAssistant=null;loadTranscript(0).then(openStream);};
+$('#loadAll').onclick=()=>{if(!state.cur)return;if(state.es)state.es.close();VIEWS.delete(state.cur);$('#log').innerHTML='';R.act=null;R.lastAssistant=null;loadTranscript(0).then(ok=>{if(ok)openStream();});};
 $('#stopBtn').onclick=async()=>{try{const r=await api('/api/stop',{method:'POST',body:JSON.stringify({sid:state.cur})});toast('stopped via '+r.via);refresh();}catch(e){toast(e.message,true);}};
 // ---- Ctrl+P style directory picker
 const DP={cands:[],home:'',items:[],sel:0,lsCache:{},open:false};
@@ -1689,16 +1949,24 @@ function renderFold(){const q=$('#foldFilter').value.trim().toLowerCase();const 
     const d=document.createElement('label');d.className='fr';
     d.innerHTML=`<input type="checkbox" ${foldSel.has(g.key)?'checked':''}><b>${esc(g.name)}</b><span class="c">${g.run?g.run+'▸ ':''}${g.n}</span><span class="p" title="${esc(g.key)}">${esc(g.key.replace(/^\/home\/[^/]+/,'~'))}</span>`;
     d.querySelector('input').onchange=e=>{e.target.checked?foldSel.add(g.key):foldSel.delete(g.key);};L.appendChild(d);}}
-$('#foldersBtn').onclick=()=>{foldSel=new Set((state.sessions.prefs&&state.sessions.prefs.pinned_groups)||[]);$('#foldFilter').value='';renderFold();$('#foldDlg').showModal();};
+$('#foldersBtn').onclick=()=>{foldSel=new Set((state.sessions.prefs&&state.sessions.prefs.pinned_groups)||[]);$('#foldFilter').value='';renderFold();$('#foldDlg').returnValue='';$('#foldDlg').showModal();};
+// Esc keeps the previous returnValue (hence the resets before showModal), and Enter in a text field would submit with
+// the form's first button (Clear / Cancel): only the buttons decide what these dialogs do
+for(const id of ['#foldDlg','#newDlg'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault();});
 $('#foldFilter').oninput=renderFold;
 $('#foldDlg').addEventListener('close',()=>{const v=$('#foldDlg').returnValue;if(v==='ok')setPrefs({set_pinned:[...foldSel]});else if(v==='clear')setPrefs({set_pinned:[]});});
-$('#newBtn').onclick=async()=>{const s=findSess(state.cur);const pre=localStorage.getItem('sc_cwd')||(s&&(s.group||s.cwd))||'';$('#newCwd').value=pre;DP.lsCache={};$('#newDlg').showModal();await loadDirCands();$('#newCwd').focus();$('#newCwd').select();};
+$('#newBtn').onclick=async()=>{const s=findSess(state.cur);const pre=localStorage.getItem('sc_cwd')||(s&&(s.group||s.cwd))||'';$('#newCwd').value=pre;DP.lsCache={};$('#newDlg').returnValue='';$('#newDlg').showModal();await loadDirCands();$('#newCwd').focus();$('#newCwd').select();};
 $('#newDlg').addEventListener('close',async()=>{
-  if($('#newDlg').returnValue!=='ok')return;
+  const forTask=TASKS.pending;TASKS.pending=null;
+  if($('#newDlg').returnValue!=='ok'){if(forTask){$('#newText').value='';$('#newName').value='';}return;}
   const cwd=$('#newCwd').value.trim(),text=$('#newText').value;localStorage.setItem('sc_cwd',cwd);
   const name=$('#newName').value.trim();
-  try{const r=await api('/api/new',{method:'POST',body:JSON.stringify({cwd,text,mode:$('#newMode').value,model:$('#newModel').value||null,name:name||null})});$('#newText').value='';$('#newName').value='';toast('started '+(name||r.sessionId)+' in '+r.cwd);await refresh();select(r.sessionId);}
-  catch(e){toast(e.message,true);}
+  try{const r=await api('/api/new',{method:'POST',body:JSON.stringify({cwd,text,mode:$('#newMode').value,model:$('#newModel').value||null,effort:$('#newEffort').value||null,name:name||null})});$('#newText').value='';$('#newName').value='';toast('started '+(name||r.sessionId)+' in '+r.cwd);
+    if(forTask)await taskEdit({op:'set',id:forTask,set:{sid:r.sessionId,status:'Đang làm'}});
+    await refresh();select(r.sessionId);}
+  catch(e){toast(e.message,true);
+    // a task's session that failed to start (wrong folder…): reopen the filled dialog, still tied to the task
+    if(forTask){TASKS.pending=forTask;$('#newDlg').returnValue='';$('#newDlg').showModal();}}
 });
 let restored=false;
 async function restoreSelection(){

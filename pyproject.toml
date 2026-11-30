@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "claude-session-console"
-version = "0.1.0"
+version = "0.2.0"
 description = "Self-hosted web console for your Claude Code sessions: tmux-backed chat, full-text search over every transcript, auto-written wiki cards and an assistant session that knows where everything happened."
 readme = "README.md"
 license = { text = "MIT" }
@@ -28,5 +28,5 @@ packages = ["session_console"]
 session_console = ["static/*", "assistant_template/*"]
 
 [project.urls]
-Homepage = "https://github.com/ngotruongminhdat/claude-session-console"
-Issues = "https://github.com/ngotruongminhdat/claude-session-console/issues"
+Homepage = "https://github.com/dylanatpicap/claude-session-console"
+Issues = "https://github.com/dylanatpicap/claude-session-console/issues"

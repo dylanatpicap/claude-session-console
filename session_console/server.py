@@ -16,6 +16,8 @@ Building blocks (all local, nothing talks to claude.ai):
 """
 import argparse
 import glob
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -25,6 +27,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -32,12 +35,27 @@ from urllib.parse import parse_qs, urlparse
 HOME = os.path.expanduser("~")
 CLAUDE_DIR = os.environ.get("CLAUDE_CONFIG_DIR", os.path.join(HOME, ".claude"))
 PROJECTS = os.path.join(CLAUDE_DIR, "projects")
+# SESSION_CONSOLE_ONLY=/dir[:/dir2]: list and index only sessions whose cwd is under one of these dirs. Claude names each
+# project folder after its cwd with every non-alphanumeric turned into "-", so a cwd and a folder name compare the same way.
+_enc = lambda p: re.sub(r"[^A-Za-z0-9]", "-", p or "")
+SCOPE = [_enc(os.path.abspath(os.path.expanduser(x))) for x in os.environ.get("SESSION_CONSOLE_ONLY", "").split(":") if x]
+
+
+def in_scope(cwd_or_project):
+    """True for a cwd or project folder name under SESSION_CONSOLE_ONLY; scratchpads named after such a cwd count too."""
+    name = _enc(cwd_or_project)
+    return not SCOPE or any(re.search(re.escape(s) + r"(-|$)", name) for s in SCOPE)
+
+
+def project_files(pattern="*.jsonl"):
+    return [p for p in glob.glob(os.path.join(PROJECTS, "*", pattern)) if in_scope(os.path.basename(os.path.dirname(p)))]
+
 SESS_REG = os.path.join(CLAUDE_DIR, "sessions")
 PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(PKG_DIR, "static")
 CONFIG_DIR = os.environ.get("SESSION_CONSOLE_CONFIG") or os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "session_console")
 CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "session_console")
-# the assistant ("Super Trợ Lý") session runs in its own folder: CLAUDE.md there teaches it `session-console wiki …`
+# the assistant ("Dylan") session runs in its own folder: CLAUDE.md there teaches it `session-console wiki …`
 ASSISTANT_DIR = os.environ.get("SESSION_CONSOLE_ASSISTANT_DIR") or os.path.join(CONFIG_DIR, "assistant")
 ASSISTANT_TEMPLATE = os.path.join(PKG_DIR, "assistant_template")
 CLAUDE_BIN = os.environ.get("CLAUDE_BIN", "claude")
@@ -49,8 +67,27 @@ MODELS = [  # alias -> label shown in the picker; aliases resolve to the latest 
     ("claude-fable-5-1", "Fable 5.1 (pinned)"),
 ]
 MODEL_RE = re.compile(r"^[A-Za-z0-9._\[\]-]{1,64}$")
+EFFORTS = ["low", "medium", "high", "xhigh", "max"]  # claude --effort / /effort levels
+
+
+def effort_of(body):
+    e = body.get("effort") or None
+    if e and e not in EFFORTS:
+        raise ValueError(f"bad effort {e!r}")
+    return e
 
 TOKEN = None
+COOKIE = "sc_token"
+
+
+def cache_put(cache, key, value, cap=256):
+    """Store in a dict cache keyed by client-supplied paths, dropping the oldest entries past cap."""
+    while len(cache) >= cap and key not in cache:
+        try:
+            cache.pop(next(iter(cache)), None)
+        except (StopIteration, RuntimeError):  # another request thread changed it meanwhile
+            break
+    cache[key] = value
 PREFS_PATH = os.path.join(CONFIG_DIR, "prefs.json")
 PREFS_LOCK = threading.Lock()
 GIT_ROOT_CACHE = {}
@@ -107,6 +144,81 @@ def save_prefs(p):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(p, f, ensure_ascii=False, indent=1)
     os.replace(tmp, PREFS_PATH)
+
+
+# ----------------------------------------------------------------------------- pending tasks ("Việc treo" panel)
+TASKS_PATH = os.path.join(CONFIG_DIR, "tasks.json")
+TASK_FIELDS = ("title", "waiting", "status", "owner", "repo", "link", "since", "note", "sid")
+TASK_STATUSES = ("Chờ bồ", "Đang làm", "Xong", "Bỏ")
+TASKS_LOCK = threading.Lock()
+
+
+def clean_tasks(items):
+    """Known fields as short strings; a task needs a title; unknown status -> the first; link only http(s)."""
+    out, seen = [], set()
+    for t in items if isinstance(items, list) else []:
+        if not isinstance(t, dict) or not str(t.get("title") or "").strip():
+            continue
+        c = {k: str(t.get(k) or "").strip()[:2000] for k in TASK_FIELDS}
+        if c["status"] not in TASK_STATUSES:
+            c["status"] = TASK_STATUSES[0]
+        if not re.match(r"https?://", c["link"]):
+            c["link"] = ""
+        m = re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", c["sid"].lower())
+        c["sid"] = m.group(0) if m else ""  # a pasted session://<sid>?ts=… link keeps just the id
+        # a task Dylan wrote without an id gets one derived from its title, the same on every load, so the page can
+        # still address it by id before the first write stores it
+        c["id"] = re.sub(r"[^\w-]", "", str(t.get("id") or ""))[:40] or hashlib.sha1(c["title"].encode()).hexdigest()[:12]
+        while c["id"] in seen:
+            c["id"] += "x"
+        seen.add(c["id"])
+        out.append(c)
+    return out[:500]
+
+
+def load_tasks():
+    return clean_tasks(read_json(TASKS_PATH, []))
+
+
+def _write_tasks(items):
+    items = clean_tasks(items)
+    os.makedirs(os.path.dirname(TASKS_PATH), exist_ok=True)
+    tmp = TASKS_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(items, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, TASKS_PATH)
+    return items
+
+
+def save_tasks(items):
+    """Replaces the whole list."""
+    with TASKS_LOCK:
+        return _write_tasks(items)
+
+
+def edit_tasks(body):
+    """One change, applied to the file as it is now, so edits Dylan made since the page loaded survive:
+    {"op": "add", "task": {...}} (goes first) | {"op": "set", "id": ..., "set": {field: value}} | {"op": "del", "id": ...}.
+    A task that is gone by now (deleted elsewhere) is left alone. ponytail: two writers editing the same field: last wins."""
+    op, tid = body.get("op"), str(body.get("id") or "")
+    with TASKS_LOCK:
+        items = load_tasks()
+        if op == "add":
+            items.insert(0, dict(body.get("task") or {}, id=uuid.uuid4().hex[:12]))
+        elif op == "del":
+            items = [t for t in items if t["id"] != tid]
+        elif op == "set":
+            ch = body.get("set") or {}
+            if not isinstance(ch, dict) or not set(ch) <= set(TASK_FIELDS):
+                raise ValueError("unknown task field")
+            if "title" in ch and not str(ch["title"] or "").strip():
+                raise ValueError("a task needs a title")
+            for t in items:
+                if t["id"] == tid:
+                    t.update(ch)
+        else:
+            raise ValueError(f"bad op {op!r}")
+        return _write_tasks(items)
 
 
 def update_prefs(body):
@@ -199,7 +311,7 @@ def git_root(cwd):
         if nd == d or len(d) <= len(HOME):
             break
         d = nd
-    GIT_ROOT_CACHE[cwd] = root
+    cache_put(GIT_ROOT_CACHE, cwd, root)
     return root
 
 
@@ -267,6 +379,9 @@ def list_subdirs(typed):
             if not name.lower().startswith(prefix.lower()):
                 continue
             full = os.path.join(parent, name)
+            real = os.path.realpath(full)
+            if not any(_inside(real, b) or _inside(b, real) for b in BROWSE_ROOTS):
+                continue  # only allowed roots and the dirs leading down to them
             if os.path.isdir(full):
                 out.append({"path": full, "git": os.path.isdir(os.path.join(full, ".git"))})
             if len(out) >= 60:
@@ -352,7 +467,7 @@ def scan_commands(root):
     scan_dir(CLAUDE_DIR, "user")
     for name, desc in BUILTIN_COMMANDS:
         add(name, desc, "builtin")
-    CMD_CACHE[root] = (now, cmds)
+    cache_put(CMD_CACHE, root, (now, cmds))
     return cmds
 
 
@@ -392,7 +507,7 @@ def file_index(root):
                 break
     dirs = sorted({os.path.dirname(f) + "/" for f in files if os.path.dirname(f)})
     out = dirs + sorted(files)
-    FILES_CACHE[root] = (now, out)
+    cache_put(FILES_CACHE, root, (now, out), cap=16)  # up to 30k paths per entry
     return out
 
 
@@ -446,17 +561,35 @@ def save_upload(body):
     return {"path": path, "bytes": len(raw)}
 
 
-BROWSE_ROOTS = [os.path.abspath(os.path.expanduser(x)) for x in
+BROWSE_ROOTS = [os.path.realpath(os.path.expanduser(x)) for x in
                 os.environ.get("SESSION_CONSOLE_ROOTS", "~:/data:/tmp").split(":") if x]
+# credentials never leave the server through preview / raw, even under an allowed root
+SECRET_RE = re.compile(r"^\.env(\.(?!example$|sample$|template$)[^/]*)?$|^\.(pgpass|netrc)$")
+
+
+def _inside(path, base):
+    return path == base or path.startswith(base + os.sep)
 
 
 def check_browse_root(root):
-    root = os.path.abspath(os.path.expanduser(root or ""))
+    # realpath, so a symlink inside an allowed root cannot lead outside it
+    root = os.path.realpath(os.path.expanduser(root or ""))
     if not os.path.isdir(root):
         raise ValueError("root is not a directory")
-    if not any(root == b or root.startswith(b + os.sep) for b in BROWSE_ROOTS):
+    if not any(_inside(root, b) for b in BROWSE_ROOTS):
         raise ValueError(f"browsing outside allowed roots ({', '.join(BROWSE_ROOTS)}); set SESSION_CONSOLE_ROOTS to widen")
     return root
+
+
+def resolve_under_root(root, rel):
+    """(root, full path) for root/rel, symlinks resolved; refuses paths that leave root and secret files."""
+    root = check_browse_root(root)
+    full = os.path.realpath(os.path.join(root, rel or ""))
+    if not _inside(full, root):
+        raise ValueError("path escapes root")
+    if SECRET_RE.match(os.path.basename(full)):
+        raise ValueError("refusing to show a credentials file")
+    return root, full
 
 
 TREE_SKIP = {"node_modules", "__pycache__", ".git", ".venv", "venv", ".mypy_cache", ".pytest_cache", ".ruff_cache"}
@@ -484,7 +617,7 @@ def git_status_map(root):
                         d = os.path.dirname(d)
         except Exception:
             pass
-    STATUS_CACHE[root] = (now, out)
+    cache_put(STATUS_CACHE, root, (now, out))
     return out
 
 
@@ -511,16 +644,13 @@ def git_info(root):
         behind, ahead = (ab.split() + ["0", "0"])[:2] if ab else ("0", "0")
         info.update({"git": True, "branch": branch, "dirty": dirty, "ahead": int(ahead), "behind": int(behind),
                      "upstream": g("rev-parse", "--abbrev-ref", "@{upstream}"), "last": g("log", "-1", "--format=%h %s")[:80]})
-    GIT_INFO_CACHE[root] = (now, info)
+    cache_put(GIT_INFO_CACHE, root, (now, info))
     return info
 
 
 def list_tree(root, rel):
     """One directory level under root/rel: dirs first, hidden + build dirs skipped, git status attached."""
-    root = check_browse_root(root)
-    target = os.path.abspath(os.path.join(root, rel or ""))
-    if not (target == root or target.startswith(root + os.sep)):
-        raise ValueError("path escapes root")
+    root, target = resolve_under_root(root, rel)
     if not os.path.isdir(target):
         raise ValueError("not a directory")
     st = git_status_map(root)
@@ -552,9 +682,8 @@ TEXT_EXT = {".py", ".js", ".ts", ".tsx", ".jsx", ".json", ".md", ".txt", ".yaml"
 
 
 def read_file_preview(root, rel, max_bytes=200 * 1024):
-    root = check_browse_root(root)
-    full = os.path.abspath(os.path.join(root, rel))
-    if not full.startswith(root + os.sep) or not os.path.isfile(full):
+    root, full = resolve_under_root(root, rel)
+    if not os.path.isfile(full):
         raise ValueError("not a file under root")
     ext = os.path.splitext(full)[1].lower()
     size = os.path.getsize(full)
@@ -773,8 +902,13 @@ def pane_for_pid(pid, panes):
     return None
 
 
+SID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
 def transcript_path(sid):
-    hits = glob.glob(os.path.join(PROJECTS, "*", f"{sid}.jsonl"))
+    if not SID_RE.match(sid or ""):  # sid goes into a glob and into claude's argv
+        return None
+    hits = project_files(f"{sid}.jsonl")
     return hits[0] if hits else None
 
 
@@ -792,7 +926,7 @@ def transcript_meta(path):
     if hit and hit[0] == key:
         return dict(hit[1])
     meta = _transcript_meta_uncached(path)
-    META_CACHE[path] = (key, dict(meta))
+    cache_put(META_CACHE, path, (key, dict(meta)), cap=1024)
     if len(META_CACHE) > 2000:
         META_CACHE.pop(next(iter(META_CACHE)))
     return meta
@@ -804,11 +938,14 @@ def _transcript_meta_uncached(path):
         size = os.path.getsize(path)
         with open(path, "rb") as f:
             head = f.read(256 * 1024).decode("utf-8", "replace")
+            folder = os.path.basename(os.path.dirname(path))
             for line in head.splitlines():
                 try:
                     d = json.loads(line)
                 except Exception:
                     continue
+                if not meta.get("project_cwd") and d.get("cwd") and _enc(d["cwd"]) == folder:
+                    meta["project_cwd"] = d["cwd"]  # claude names the project folder after the launch dir
                 if d.get("type") == "user" and not d.get("isMeta") and not d.get("isSidechain"):
                     c = d.get("message", {}).get("content")
                     if isinstance(c, str) and c.strip() and not c.lstrip().startswith("<"):  # skip /command + injected blocks
@@ -828,13 +965,14 @@ def _transcript_meta_uncached(path):
             elif t == "cost-state":
                 meta["cost_usd"] = d.get("totalCostUSD")
             elif t in ("user", "assistant"):
-                meta["cwd"] = d.get("cwd") or meta["cwd"]
+                meta["cwd"] = meta["cwd"] or d.get("cwd")  # keep the launch dir: a Bash `cd /tmp` mid-session must not move the project
                 meta["branch"] = d.get("gitBranch") or meta["branch"]
                 m = d.get("message", {})
                 if t == "assistant" and m.get("model"):
                     meta["model"] = m["model"]
     except Exception:
         pass
+    meta["cwd"] = meta.pop("project_cwd", None) or meta["cwd"]
     return meta
 
 
@@ -885,7 +1023,7 @@ def list_sessions():
     # registry adds pid/socket/status for interactive sessions and catches ones `claude agents` missed
     for pid, d in reg.items():
         sid = d.get("sessionId")
-        if not sid or not pid_alive(pid):
+        if not sid or not pid_alive(pid) or not (in_scope(d.get("cwd")) or transcript_path(sid)):
             continue
         item = by_sid.setdefault(sid, {"sessionId": sid, "short": sid[:8], "name": d.get("name"),
                                        "kind": d.get("kind", "interactive"), "cwd": d.get("cwd"),
@@ -921,10 +1059,12 @@ def list_sessions():
         item["job"] = job_view(job) if job else None
         item["control"] = control_mode(item)
         group_of(item)
+    by_sid = {sid: it for sid, it in by_sid.items()
+              if in_scope(it.get("cwd")) or it.get("transcript")}  # transcript_path() only returns in-scope files
 
     # recent transcripts on disk that are not running
     recent = []
-    files = glob.glob(os.path.join(PROJECTS, "*", "*.jsonl"))
+    files = project_files()
     files.sort(key=lambda p: os.path.getmtime(p), reverse=True)
     for p in files[:150]:
         sid = os.path.splitext(os.path.basename(p))[0]
@@ -964,7 +1104,7 @@ def list_sessions():
             it["name_source"] = "user"
     return {"running": sorted(by_sid.values(), key=lambda x: x.get("startedAt") or 0, reverse=True),
             "recent": recent, "prefs": prefs, "error": err, "ts": time.time(), "modes": PERMISSION_MODES,
-            "models": MODELS, "overseer_dir": ASSISTANT_DIR, "index": dict(INDEX_STATE)}
+            "models": MODELS, "efforts": EFFORTS, "overseer_dir": ASSISTANT_DIR, "home": HOME, "index": dict(INDEX_STATE)}
 
 
 def control_mode(item):
@@ -1058,6 +1198,12 @@ def parse_record(d):
                           "ts": d.get("timestamp")})
         elif d.get("content"):
             items.append({"role": "system", "text": _text_of(d.get("content"))[:2000], "ts": d.get("timestamp")})
+    elif t == "attachment":
+        # newer CLIs record a finished background task as a queued_command attachment, not as a user message
+        a = d.get("attachment") or {}
+        p = a.get("prompt")
+        if a.get("type") == "queued_command" and isinstance(p, str) and p.lstrip().startswith("<task-notification>"):
+            items.append({"role": "user", "text": p, "ts": d.get("timestamp"), "meta": True})
     elif t == "ai-title":
         items.append({"role": "meta", "title": d.get("aiTitle")})
     elif t == "cost-state":
@@ -1197,6 +1343,8 @@ def index_file(c, path, sid):
                 d = json.loads(line)
             except Exception:
                 continue
+            if not isinstance(d, dict):  # valid JSON but not a record
+                continue
             ts = d.get("timestamp")
             for role, name, text in _index_text_of(d):
                 rows.append((sid, n, ts, role, name, text))
@@ -1220,8 +1368,9 @@ def refresh_index(force=False, min_interval=15):
         INDEX_STATE["busy"] = True
         c = index_db()
         known = {r[0]: (r[1], r[2]) for r in c.execute("SELECT sid, size, mtime FROM files")}
-        files = glob.glob(os.path.join(PROJECTS, "*", "*.jsonl"))
+        files = project_files()
         added = 0
+        file_errs = []
         for p in files:
             sid = os.path.splitext(os.path.basename(p))[0]
             try:
@@ -1231,12 +1380,18 @@ def refresh_index(force=False, min_interval=15):
             k = known.get(sid)
             if k and k[0] == st.st_size and abs(k[1] - st.st_mtime) < 1e-6:
                 continue
-            added += index_file(c, p, sid)
-            c.commit()
+            try:  # one unreadable transcript must not stop the files after it from being indexed
+                added += index_file(c, p, sid)
+                c.commit()
+            except Exception as e:
+                c.rollback()
+                file_errs.append(f"{sid[:8]}: {str(e)[:200]}")
+        INDEX_STATE["file_errs"] = file_errs
         gone = set(known) - {os.path.splitext(os.path.basename(p))[0] for p in files}
         for sid in gone:
             c.execute("DELETE FROM msgs WHERE sid=?", (sid,))
             c.execute("DELETE FROM files WHERE sid=?", (sid,))
+            c.execute("DELETE FROM cards WHERE sid=?", (sid,))
         c.commit()
         INDEX_STATE.update({"ts": time.time(), "err": None, "files": len(files),
                             "msgs": c.execute("SELECT count(*) FROM msgs").fetchone()[0]})
@@ -1415,8 +1570,9 @@ def cards_pending(c, limit=3):
     for sid, n, mtime, n_at, ts, err in rows:
         if n_at is None:
             out.append(sid)
-        elif err and now - (ts or 0) < 3600:
-            continue  # failed recently: retry later
+        elif err:
+            if now - (ts or 0) >= 3600:  # failed over an hour ago: try again even if the session never grows
+                out.append(sid)
         elif n - n_at >= CARD_REGROW and now - mtime > 120:  # grew, and quiet for 2 minutes
             out.append(sid)
         if len(out) >= limit:
@@ -1449,10 +1605,21 @@ def wiki_card(sid, now=False):
     card = json.loads(row[1]) if row and row[1] else None
     stale = not row or (facts["n"] - (row[0] or 0) >= CARD_REGROW)
     if now and stale and facts["n"] >= 3:
-        with CARD_LOCK:
-            card, err = write_card(sid)
-            row = (facts["n"], None, time.time(), CARD_MODEL, err)
-            stale = False
+        # the background writer can hold the lock for minutes (several haiku calls): wait briefly, never for all of them
+        if CARD_LOCK.acquire(timeout=5):
+            try:
+                row = c.execute("SELECT n_at, card, ts, model, err FROM cards WHERE sid=?", (sid,)).fetchone()
+                if not row or row[4] or facts["n"] - (row[0] or 0) >= CARD_REGROW:  # not written meanwhile
+                    card, err = write_card(sid)
+                    row = (facts["n"], None, time.time(), CARD_MODEL, err)
+                else:
+                    card = json.loads(row[1]) if row[1] else None
+                stale = False
+            finally:
+                CARD_LOCK.release()
+        else:
+            row = (row[0] if row else None, None, row[2] if row else None, CARD_MODEL,
+                   "card writer busy with other sessions, try again in a minute")
     item = group_of({"sessionId": sid, "cwd": meta.get("cwd")})
     return {"sid": sid, "title": meta.get("title"), "first_prompt": meta.get("first_prompt"), "cwd": meta.get("cwd"),
             "branch": meta.get("branch"), "model": meta.get("model"), "cost_usd": meta.get("cost_usd"),
@@ -1478,14 +1645,24 @@ def wiki_list():
         out.append({"sid": sid, "title": meta.get("title"), "first_prompt": meta.get("first_prompt"), "cwd": meta.get("cwd"),
                     "group": item["group"], "group_name": item["group_name"], "mtime": mtime, "n": n,
                     "first_ts": first_ts, "last_ts": last_ts, "card": json.loads(card) if card else None,
-                    "stale": n_at is None or n - n_at >= CARD_REGROW, "card_err": err})
+                    "stale": n_at is None or bool(err) or n - n_at >= CARD_REGROW, "card_err": err})
     pend = c.execute("SELECT count(*) FROM files f LEFT JOIN cards k ON k.sid=f.sid WHERE f.n>=3 AND k.sid IS NULL").fetchone()[0]
     return {"sessions": out, "pending": pend, "index": dict(INDEX_STATE)}
 
 
 # ----------------------------------------------------------------------------- control
 def tmux_send(target, text):
-    subprocess.run(["tmux", "send-keys", "-t", target, "-l", "--", text], check=True, timeout=5)
+    # A message ending in an @path (attachments are appended last) leaves the CLI's file-suggestion popup open,
+    # and the Enter below would pick the suggestion instead of submitting; a trailing space closes the popup.
+    if text.split()[-1:] and text.split()[-1].startswith("@") and not text[-1].isspace():
+        text += " "
+    if len(text.encode()) <= 8000:
+        subprocess.run(["tmux", "send-keys", "-t", target, "-l", "--", text], check=True, timeout=5)
+    else:  # send-keys argv dies past ~16KB ("command too long"); a buffer has no cap and lands as one bracketed paste
+        buf = f"sc-{os.getpid()}-{threading.get_ident()}"
+        subprocess.run(["tmux", "load-buffer", "-b", buf, "-"], input=text.encode(), check=True, timeout=10)
+        subprocess.run(["tmux", "paste-buffer", "-p", "-d", "-b", buf, "-t", target], check=True, timeout=10)
+        time.sleep(0.5)  # let the CLI take the whole paste before Enter
     time.sleep(0.15)
     subprocess.run(["tmux", "send-keys", "-t", target, "Enter"], check=True, timeout=5)
 
@@ -1498,7 +1675,7 @@ def job_view(job):
             "stderr": job["stderr"][-1500:], "result": job.get("result")}
 
 
-def spawn_claude(sid, text, cwd, mode, fresh, model=None, name=None):
+def spawn_claude(sid, text, cwd, mode, fresh, model=None, name=None, effort=None):
     if mode not in PERMISSION_MODES:
         raise ValueError(f"bad permission mode {mode!r}")
     if model and not MODEL_RE.match(model):
@@ -1508,6 +1685,8 @@ def spawn_claude(sid, text, cwd, mode, fresh, model=None, name=None):
     cmd = [CLAUDE_BIN, "-p", "--verbose", "--output-format", "stream-json", "--permission-mode", mode]
     if model:
         cmd += ["--model", model]
+    if effort in EFFORTS:
+        cmd += ["--effort", effort]
     if name:
         cmd += ["--name", name[:80]]
     cmd += ["--session-id", sid] if fresh else ["--resume", sid]
@@ -1574,7 +1753,7 @@ def tmux_target_of(sid, pid=None):
     return None, None
 
 
-def start_in_tmux(sid, cwd, resume=True, name=None, model=None, mode=None):
+def start_in_tmux(sid, cwd, resume=True, name=None, model=None, mode=None, effort=None):
     """Open an INTERACTIVE claude in a detached tmux session (full tools: artifacts, permission prompts…)
     and wait until its input box is ready. Returns the tmux target to type into."""
     if not tmux_available():
@@ -1588,6 +1767,8 @@ def start_in_tmux(sid, cwd, resume=True, name=None, model=None, mode=None):
         parts += ["--name", name[:80]]
     if model and MODEL_RE.match(model):
         parts += ["--model", model]
+    if effort in EFFORTS:  # --effort is for this run only; /effort in a live CLI also saves it per model in settings.json
+        parts += ["--effort", effort]
     if mode in PERMISSION_MODES and mode != "default":
         parts += ["--permission-mode", mode]
     import shlex
@@ -1595,6 +1776,9 @@ def start_in_tmux(sid, cwd, resume=True, name=None, model=None, mode=None):
     # (after 20 ignored suggestions it only generates one every 10 turns), so the ghost text is there every turn
     inner = ("env " + " ".join("-u " + v for v in STRIP_ENV) + " CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=true "
              + " ".join(shlex.quote(x) for x in parts))
+    live_pane, live_pid = tmux_target_of(sid)
+    if live_pid:
+        raise ValueError(f"session is still running (pid {live_pid}, tmux {live_pane}); not restarting it")
     # a session with that name may linger from an earlier run of the same sid
     subprocess.run(["tmux", "kill-session", "-t", tname], capture_output=True, timeout=5)
     r = subprocess.run(["tmux", "new-session", "-d", "-s", tname, "-x", "200", "-y", "50", "-c", cwd, inner],
@@ -1635,6 +1819,83 @@ def stop_job(sid):
     return False
 
 
+# ----------------------------------------------------------------------------- plan usage (the numbers /usage shows)
+USAGE = {"at": 0, "body": None}
+USAGE_LOCK = threading.Lock()
+
+
+def usage_rows(data):
+    """api/oauth/usage -> [{label, percent, model, resets_at, severity}] (model None = every model). `limits` is the current shape; the five_hour /
+    seven_day* keys are the older one, used when `limits` is missing."""
+    rows = []
+    for l in data.get("limits") or []:
+        model = ((l.get("scope") or {}).get("model") or {}).get("display_name")
+        group = {"weekly": "7 ngày", "session": "5 giờ", "five_hour": "5 giờ"}.get(l.get("group"), l.get("group") or l.get("kind") or "?")
+        rows.append({"label": f"{group} · {model or 'mọi model'}", "percent": l.get("percent"), "model": model,
+                     "resets_at": l.get("resets_at"), "severity": l.get("severity") or "normal"})
+    if not rows:
+        for k, label, model in [("five_hour", "5 giờ", None), ("seven_day", "7 ngày · mọi model", None),
+                                ("seven_day_opus", "7 ngày · Opus", "Opus"), ("seven_day_sonnet", "7 ngày · Sonnet", "Sonnet")]:
+            w = data.get(k)
+            if w and w.get("utilization") is not None:
+                rows.append({"label": label, "percent": round(w["utilization"]), "model": model, "resets_at": w.get("resets_at"), "severity": "normal"})
+    return rows
+
+
+def claude_usage(force=False, ttl=3600):
+    """Plan usage of the account logged in on this machine. The endpoint is rate limited (and Claude Code's own status
+    line calls it too), so it is asked only when forced (the refresh button) or when the last try is `ttl` s old; a
+    failed try counts as a try, so page loads never retry it."""
+    with USAGE_LOCK:
+        if not force and USAGE["body"] and time.time() - USAGE["at"] < ttl:
+            return USAGE["body"]
+        try:
+            with open(os.path.join(CLAUDE_DIR, ".credentials.json")) as f:
+                tok = json.load(f)["claudeAiOauth"]["accessToken"]
+            req = urllib.request.Request("https://api.anthropic.com/api/oauth/usage", headers={
+                "Authorization": f"Bearer {tok}", "anthropic-beta": "oauth-2025-04-20",
+                "Accept": "application/json", "User-Agent": "session-console"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                data = json.load(r)
+            ex = data.get("extra_usage") or {}
+            body = {"rows": usage_rows(data), "fetched_at": time.time(),
+                    "extra": ex if ex.get("is_enabled") else None}
+        except Exception as e:  # keep the last good numbers, say why they are old
+            body = dict(USAGE["body"] or {"rows": []}, error=f"{type(e).__name__}: {e}")
+        body["next_at"] = time.time() + ttl
+        USAGE["body"], USAGE["at"] = body, time.time()
+        return body
+
+
+CPU_LAST = {}
+
+
+def _cpu_sample():
+    with open("/proc/stat") as f:
+        v = [int(x) for x in f.readline().split()[1:]]
+    return time.time(), sum(v), v[3] + v[4]  # (when, all jiffies, idle + iowait)
+
+
+def machine_stats():
+    """RAM and CPU of this machine from /proc (Linux only; {} elsewhere). CPU % is the average since the previous
+    call, so a page polling every 15 s sees the last 15 s; a first or stale call samples 0.25 s instead."""
+    try:
+        with open("/proc/meminfo") as f:
+            mem = {l.split(":")[0]: int(l.split()[1]) * 1024 for l in f}
+        now, last = _cpu_sample(), CPU_LAST.get("s")
+        if not last or now[0] - last[0] > 60 or now[1] <= last[1]:
+            last = now
+            time.sleep(0.25)
+            now = _cpu_sample()
+        CPU_LAST["s"] = now
+    except (OSError, KeyError, ValueError):
+        return {}
+    return {"mem_total": mem["MemTotal"], "mem_avail": mem["MemAvailable"],
+            "swap_total": mem.get("SwapTotal", 0), "swap_free": mem.get("SwapFree", 0),
+            "cpu": round(100 * (1 - (now[2] - last[2]) / max(1, now[1] - last[1]))),
+            "load": [round(x, 2) for x in os.getloadavg()], "cpus": os.cpu_count()}
+
+
 # ----------------------------------------------------------------------------- HTTP
 class Handler(BaseHTTPRequestHandler):
     server_version = "session_console/0.1"
@@ -1650,18 +1911,35 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        if getattr(self, "_bearer", False):
+            # lets <img>/<iframe>/new-tab loads of /api/raw authenticate without a token in the URL; SameSite=Strict keeps
+            # it off requests from other sites and from sandboxed (opaque-origin) previews
+            self.send_header("Set-Cookie", f"{COOKIE}={TOKEN}; HttpOnly; SameSite=Strict; Path=/api/")
         self.end_headers()
         self.wfile.write(data)
 
-    def _authed(self, q):
+    def _authed(self, q, get=False):
+        """POST: only the Authorization header (a cross-site page cannot set it without a CORS preflight we never
+        grant). GET: also ?token= (EventSource cannot send headers) and the cookie."""
+        self._bearer = False
         if not TOKEN:
             return True
         auth = self.headers.get("Authorization", "")
-        tok = auth[7:] if auth.startswith("Bearer ") else q.get("token", [None])[0]
-        return tok == TOKEN
+        if auth.startswith("Bearer "):
+            self._bearer = hmac.compare_digest(auth[7:].encode(), TOKEN.encode())
+            return self._bearer
+        if not get:
+            return False
+        tok = q.get("token", [None])[0]
+        if tok is None:
+            m = re.search(rf"(?:^|;\s*){COOKIE}=([^;]+)", self.headers.get("Cookie", ""))
+            tok = m.group(1) if m else None
+        return tok is not None and hmac.compare_digest(tok.encode(), TOKEN.encode())
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
+        if n < 0:  # read(-1) would read until the client closes, past the size cap
+            raise ValueError("bad Content-Length")
         if n > 24 * 1024 * 1024:
             raise ValueError("request body too large (max 24MB)")
         raw = self.rfile.read(n) if n else b"{}"
@@ -1689,7 +1967,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Cache-Control", "public, max-age=86400"); self.end_headers(); self.wfile.write(data)
                 return
             return self._send(404, {"error": "not found"})
-        if not self._authed(q):
+        if not self._authed(q, get=True):
             return self._send(401, {"error": "token required"})
         if u.path == "/api/sessions":
             return self._send(200, list_sessions())
@@ -1709,11 +1987,17 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/prefs":
             with PREFS_LOCK:
                 return self._send(200, load_prefs())
+        if u.path == "/api/tasks":
+            return self._send(200, {"tasks": load_tasks(), "statuses": TASK_STATUSES})
         if u.path == "/api/dirs":
             return self._send(200, list_dirs())
         if u.path == "/api/commands":
             cwd = q.get("cwd", [""])[0]
-            return self._send(200, {"commands": scan_commands(git_root(cwd) or cwd or HOME)})
+            try:
+                root = check_browse_root(git_root(cwd) or cwd) if cwd else HOME  # HOME: user-level commands only
+            except ValueError as e:
+                return self._send(400, {"error": str(e)})
+            return self._send(200, {"commands": scan_commands(root)})
         if u.path == "/api/ls":
             return self._send(200, list_subdirs(q.get("path", [""])[0]))
         if u.path == "/api/links":
@@ -1755,12 +2039,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": str(e)})
         if u.path == "/api/raw":
             try:
-                root = check_browse_root(q.get("root", [HOME])[0])
+                root, full = resolve_under_root(q.get("root", [HOME])[0], q.get("rel", [""])[0])
             except Exception as e:
                 return self._send(400, {"error": str(e)})
-            rel = q.get("rel", [""])[0]
-            full = os.path.abspath(os.path.join(root, rel))
-            if not full.startswith(root + os.sep) or not os.path.isfile(full):
+            if not os.path.isfile(full):
                 return self._send(404, {"error": "not found"})
             ext = full.rsplit(".", 1)[-1].lower()
             ctype = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp",
@@ -1773,14 +2055,25 @@ class Handler(BaseHTTPRequestHandler):
                      "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                      "zip": "application/zip"}.get(ext, "application/octet-stream")
             disp = "inline" if ctype.split(";")[0] in ("application/pdf",) or ctype.startswith(("text/", "image/")) or ext in ("json", "ipynb") else "attachment"
-            with open(full, "rb") as f:
-                data = f.read()
-            self.send_response(200); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(data)))
+            self.send_response(200); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(os.path.getsize(full)))
             self.send_header("Content-Disposition", f'{disp}; filename="{os.path.basename(full)}"')
-            self.end_headers(); self.wfile.write(data); return
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if ext in ("html", "htm", "svg", "xml"):
+                # scripts in a previewed page run on an opaque origin: no localStorage token, no cookie, no API access
+                self.send_header("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-forms")
+            self.end_headers()
+            try:
+                with open(full, "rb") as f:
+                    shutil.copyfileobj(f, self.wfile, 1 << 20)  # streamed: a multi-GB file must not land in RAM
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the browser closed the tab mid-download
+            return
         if u.path == "/api/files":
             cwd = q.get("cwd", [""])[0]
-            root = git_root(cwd) or cwd or HOME
+            try:
+                root = check_browse_root(git_root(cwd) or cwd)
+            except ValueError as e:
+                return self._send(400, {"error": str(e)})
             qq = q.get("q", [""])[0]
             idx = file_index(root)
             return self._send(200, {"root": root, "total": len(idx), "files": fuzzy_rank(qq, idx) if qq else idx[:30]})
@@ -1796,6 +2089,10 @@ class Handler(BaseHTTPRequestHandler):
                 card = wiki_card(sid, now=q.get("now", [""])[0] == "1")
                 return self._send(200, card) if card else self._send(404, {"error": "unknown session"})
             return self._send(200, wiki_list())
+        if u.path == "/api/usage":
+            return self._send(200, claude_usage(force=q.get("force", [""])[0] == "1"))
+        if u.path == "/api/machine":
+            return self._send(200, machine_stats())
         if u.path == "/api/index":
             return self._send(200, refresh_index(force=q.get("force", [""])[0] == "1"))
         if u.path == "/api/pane":
@@ -1860,7 +2157,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/new":
                 return self._send(200, self._do_new(body))
             if u.path == "/api/stop":
-                sid = body.get("sid", "")
+                sid = self._check_sid(body.get("sid", ""))
                 if stop_job(sid):
                     return self._send(200, {"ok": True, "via": "job"})
                 r = run([CLAUDE_BIN, "stop", sid], timeout=20)
@@ -1868,6 +2165,8 @@ class Handler(BaseHTTPRequestHandler):
                                   {"ok": r.returncode == 0, "via": "claude stop", "out": (r.stdout + r.stderr)[-500:]})
             if u.path == "/api/prefs":
                 return self._send(200, update_prefs(body))
+            if u.path == "/api/tasks":
+                return self._send(200, {"tasks": edit_tasks(body), "statuses": TASK_STATUSES})
             if u.path == "/api/upload":
                 return self._send(200, save_upload(body))
             if u.path == "/api/keys":
@@ -1877,18 +2176,25 @@ class Handler(BaseHTTPRequestHandler):
                 tmux_keys(item["tmux"], body.get("keys"), body.get("text"))
                 return self._send(200, {"ok": True, "target": item["tmux"]})
             if u.path == "/api/bglogs":
-                r = run([CLAUDE_BIN, "logs", body.get("sid", "")], timeout=20)
+                r = run([CLAUDE_BIN, "logs", self._check_sid(body.get("sid", ""))], timeout=20)
                 return self._send(200, {"out": (r.stdout + r.stderr)[-20000:]})
         except Exception as e:
             return self._send(500, {"error": str(e)})
         return self._send(404, {"error": "not found"})
+
+    def _check_sid(self, sid):
+        """A session the console may act on: a well-formed id whose transcript or live process is in scope."""
+        if not SID_RE.match(sid or "") or not (transcript_path(sid) or self._running_item(sid)):
+            raise ValueError("unknown session, or outside SESSION_CONSOLE_ONLY")
+        return sid
 
     def _running_item(self, sid):
         """Cheap lookup from the session registry only (no `claude agents` call): pid, kind, tmux pane."""
         panes = None
         for d in glob.glob(os.path.join(SESS_REG, "*.json")):
             r = read_json(d)
-            if isinstance(r, dict) and r.get("sessionId") == sid and r.get("pid") and pid_alive(r["pid"]):
+            if isinstance(r, dict) and r.get("sessionId") == sid and r.get("pid") and pid_alive(r["pid"]) \
+                    and (in_scope(r.get("cwd")) or transcript_path(sid)):
                 if panes is None:
                     panes = tmux_panes()
                 tm = pane_for_pid(r["pid"], panes) or r.get("tmux")
@@ -1913,6 +2219,7 @@ class Handler(BaseHTTPRequestHandler):
         mode = body.get("mode") or "default"
         if not sid or not text.strip():
             raise ValueError("sid and text are required")
+        self._check_sid(sid)
         t0 = time.time()
         control, item = self._control_for(sid)
         print(f"[send] {time.strftime('%H:%M:%S')}.{int(t0*1000)%1000:03d} sid={sid[:8]} control={control} "
@@ -1920,9 +2227,13 @@ class Handler(BaseHTTPRequestHandler):
         model = body.get("model") or None
         if model and not MODEL_RE.match(model):
             raise ValueError(f"bad model {model!r}")
+        effort = effort_of(body)
         if control == "tmux":
             if model:  # switch model in the live session first, like typing /model <name> in the terminal
                 tmux_send(item["tmux"], "/model " + model)
+                time.sleep(1.2)
+            if effort:
+                tmux_send(item["tmux"], "/effort " + effort)
                 time.sleep(1.2)
             tmux_send(item["tmux"], text)
             return {"ok": True, "via": "tmux", "target": item["tmux"], "model": model}
@@ -1938,13 +2249,13 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("unknown session id")
         if RESUME_MODE == "tmux" and tmux_available():
             cwd = body.get("cwd") or transcript_meta(path).get("cwd") or (item or {}).get("cwd")
-            target = start_in_tmux(sid, cwd, resume=True, model=model, mode=body.get("mode") or None)
+            target = start_in_tmux(sid, cwd, resume=True, model=model, mode=body.get("mode") or None, effort=effort)
             tmux_send(target, text)
             return {"ok": True, "via": "tmux-start", "target": target, "cwd": cwd, "model": model}
         if text.lstrip().startswith("!"):
             raise ValueError("'!' bash mode only works in a live terminal/tmux session; this one would be resumed headlessly")
         cwd = body.get("cwd") or transcript_meta(path).get("cwd") or (item or {}).get("cwd")
-        job = spawn_claude(sid, text, cwd, mode, fresh=False, model=model)
+        job = spawn_claude(sid, text, cwd, mode, fresh=False, model=model, effort=effort)
         return {"ok": True, "via": "resume", "pid": job["proc"].pid, "cwd": cwd, "model": model}
 
     def _do_new(self, body):
@@ -1953,17 +2264,20 @@ class Handler(BaseHTTPRequestHandler):
         if not text.strip():
             raise ValueError("text is required")
         cwd = os.path.abspath(os.path.expanduser(cwd))
+        if not in_scope(cwd):
+            raise ValueError("cwd is outside SESSION_CONSOLE_ONLY")
         sid = str(uuid.uuid4())
         model = body.get("model") or None
         name = (body.get("name") or "").strip() or None
+        effort = effort_of(body)
         if RESUME_MODE == "tmux" and tmux_available():
-            target = start_in_tmux(sid, cwd, resume=False, name=name, model=model, mode=mode)
+            target = start_in_tmux(sid, cwd, resume=False, name=name, model=model, mode=mode, effort=effort)
             remember_cwd(cwd)
             if name:
                 remember_name(sid, name)
             tmux_send(target, text)
             return {"ok": True, "sessionId": sid, "via": "tmux-start", "target": target, "cwd": cwd}
-        job = spawn_claude(sid, text, cwd, mode, fresh=True, model=model, name=name)
+        job = spawn_claude(sid, text, cwd, mode, fresh=True, model=model, name=name, effort=effort)
         remember_cwd(cwd)
         if name:
             remember_name(sid, name)  # shown in the sidebar immediately, even before the CLI registers it
@@ -2029,7 +2343,9 @@ def serve(a):
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     srv.daemon_threads = True
     shown = a.host if a.host not in ("0.0.0.0", "::") else (local_ip() or "127.0.0.1")
-    print(f"session-console on http://{shown}:{a.port}/" + (f"?token={TOKEN}" if TOKEN else ""), flush=True)
+    # the token goes on screen only for someone at a terminal; under a service stdout is the journal, which others read
+    show_tok = TOKEN and sys.stdout.isatty()
+    print(f"session-console on http://{shown}:{a.port}/" + (f"?token={TOKEN}" if show_tok else ""), flush=True)
     if TOKEN:
         print(f"token file: {TOKEN_PATH}  (session-console token prints it again)", flush=True)
     try:
